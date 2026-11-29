@@ -1,23 +1,44 @@
-# Algorithmic Self-Correction
+# BFS / DFS Looped Transformer
 
-Luminosyue 的 BFS、DFS 与插入排序实验代码、配置和研究说明。
+本分支只维护 BFS、DFS 的 2×2 正式实验代码。两项任务分别组织配置、模型、训练、评测、Recovery 和测试，共用 Transformer 实现。
 
-本仓库是服务器实验源码与本地分析脚本的时间点快照。它包含代码和 Markdown 报告；模型权重、冻结数据、原始轨迹、生成表格/图表、日志和大归档保存在实验服务器，未随源码上传。运行实验仍需准备对应数据和 checkpoint，代码内历史绝对路径需按环境调整。
+| 任务 | 入口与使用说明 | 配置 | 训练入口 |
+|---|---|---|---|
+| BFS | [BFS README](bfs_2x2_v1/README.md) | [configs](bfs_2x2_v1/configs/) | [train.py](bfs_2x2_v1/scripts/train.py) |
+| DFS | [DFS README](dfs_2x2_v1/README.md) | [configs](dfs_2x2_v1/configs/) | [train.py](dfs_2x2_v1/scripts/train.py) |
 
-|项目|代码入口|实验说明|
+```text
+bfs_2x2_v1/       BFS 的 core、models、configs、scripts、tests
+dfs_2x2_v1/       DFS 的 core、models、configs、scripts、data、tests
+Simtransformer/   两项任务使用的 TransformerEncoder 和工具
+docs/            研究索引、整理范围、验证结果
+```
+
+## 四组含义
+
+| 组别 | 状态反馈 | 训练污染 |
 |---|---|---|
-|BFS 2×2|[bfs_2x2_v1](bfs_2x2_v1/)|[正式研究报告](bfs_2x2_v1/reports/formal_test_v1/FINAL_RESEARCH_REPORT.md)|
-|BFS Recovery|[recovery_eval.py](bfs_2x2_v1/scripts/recovery_eval.py)|[Recovery汇总](reports/bfs_steering_v1/RECOVERY_FINAL_SUMMARY.md)|
-|BFS 状态转移|[state_transition_v1](bfs_2x2_v1/reports/state_transition_v1/)|[状态转移分析](bfs_2x2_v1/reports/state_transition_v1/STATE_TRANSITION_ANALYSIS.md)|
-|BFS 内部机制|[error_mechanism_v1](bfs_2x2_v1/reports/error_mechanism_v1/)|[机制结论](bfs_2x2_v1/reports/error_mechanism_v1/FINAL_MECHANISM_ANALYSIS.md)|
-|BFS Phase8|[parent_update_mechanism_v1](bfs_2x2_v1/reports/parent_update_mechanism_v1/)|[协议](bfs_2x2_v1/reports/parent_update_mechanism_v1/PROTOCOL.md)；快照时正在进行，不是最终结论|
-|DFS 2×2|[dfs_2x2_v1](dfs_2x2_v1/)|[审计记录](dfs_2x2_v1/reports/DFS_AUDIT.md)；旧审计进度不代表当前运行状态|
-|插入排序|[insertion_sort](insertion_sort/)|[v1评测](insertion_sort/reports/insertion_sort_v1/eval_recovery/evaluation_report.md)、[v2训练状态](insertion_sort/reports/insertion_sort_v2/training_report.md)|
+| A | Discrete | 无 |
+| B | Discrete | 有 |
+| C | Continuous | 无 |
+| D | Continuous | 有 |
 
-## 来源与复现边界
+容量为 `2L256`、`4L384`，Seed 为 `42`、`1234`、`2025`。这里的 `self_correction` 是训练配置名，不代表已经证明主动错误检测。
 
-底层项目来自 [WhenYouSingThatSong/algorithmic-generalization-transformer-architectures](https://github.com/WhenYouSingThatSong/algorithmic-generalization-transformer-architectures)。原 [LICENSE](LICENSE) 和 [上游README](docs/UPSTREAM_README.md) 保留。依赖声明见 [requirements.txt](requirements.txt) 和 [requirements-lock.txt](requirements-lock.txt)；不同历史实验环境不一定相同。
+## 环境与数据
 
-[来源清单](_publication/SERVER_SOURCE_MANIFEST.json)记录服务器读取时间、上游提交和逐文件SHA256。本地与服务器同名但内容不同的文件保存在`_publication/local_variants/`，服务器版本是对应实验目录的主版本。本地补充文件见[清单](_publication/LOCAL_SOURCE_MANIFEST.json)。
+建议 Linux、Python 3.10+。先安装适合机器的 PyTorch，再安装 `requirements.txt`。生成 DFS 的 CLRS 数据还需 `requirements-data.txt`。
 
-旧报告包含原环境路径、已被更新的进度文字或未上传的大数据链接，应结合最新阶段报告阅读。正式测试、注入Recovery、机制Pilot和正在进行的Phase8不能混作一个实验。此快照没有启动训练、修改正式checkpoint或改变DFS队列。
+```bash
+python -m pip install -r requirements.txt
+```
+
+仓库包含源码和配置。运行正式训练前，需要按各任务 README 放置冻结数据；评测还需对应 checkpoint。数据加载会验证 SHA256 和元信息，不能把重新生成的不同数据冒充原正式数据。
+
+## 从哪里开始
+
+1. 按 [BFS](bfs_2x2_v1/README.md) 或 [DFS](dfs_2x2_v1/README.md) 核对数据与运行命令。
+2. 阅读 [验证范围](docs/VALIDATION.md)，区分无需数据的检查与依赖冻结资产的完整测试。
+3. 已有正式测试、Recovery、状态转移和机制研究见 [研究索引](docs/RESEARCH_INDEX.md)。
+
+本次目录整理参考 `reproduction` 的共享组件与实验入口分离，以及 `well_ordered_experiments` 的每项实验独立说明。来源、删除范围和历史版本见 [整理记录](docs/CLEANUP.md)。

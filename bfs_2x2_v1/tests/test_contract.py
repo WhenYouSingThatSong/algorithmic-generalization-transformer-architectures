@@ -1,5 +1,4 @@
 """The 2x2 contract: within a capacity only latent/self_correction differ; capacities differ only in backbone."""
-from tests.helpers import OLD_RUNS, load_old_checkpoint
 import torch
 from core.contract import CAPACITIES, GROUPS, assert_contract, build_config, config_difference
 from core.data import load_fixed
@@ -22,17 +21,6 @@ def test_contract_only_two_factors_change():
 def test_capacity_changes_only_backbone():
     changed = config_difference(build_config('4L384', 'A'), build_config('2L256', 'A'))
     return {k: list(v) for k, v in changed.items()}
-
-
-def test_backbones_equal_historical_architecture():
-    checked = {}
-    for name in ('A_2L256', 'B_4L384', 'AL_4L384', 'C_2L256'):
-        path, _, _, capacity, _ = OLD_RUNS[name]
-        old = load_old_checkpoint(path)['config']['architecture']
-        new = build_config(capacity, 'A')['backbone']
-        assert new == old, (name, config_difference(new, old))
-        checked[name] = capacity
-    return checked
 
 
 def test_fixed_dataset_hashes():

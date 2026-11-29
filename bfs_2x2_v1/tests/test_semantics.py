@@ -8,11 +8,8 @@ from core.semantics import distances, node_validity, parent_validity
 
 
 def phase5_functions() -> dict:
-    tree = ast.parse((NEW_ROOT/'reports/bfs_phase5/evaluate_phase5.py').read_text())
-    nodes = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in ('distances', 'validity')]
-    namespace = dict(np=np, deque=deque)
-    exec(compile(ast.Module(body=nodes, type_ignores=[]), 'phase5', 'exec'), namespace)
-    return namespace
+    from tests.reference_semantics import distances, validity
+    return dict(distances=distances, validity=validity)
 
 
 def test_phase5_self_test_cases():
