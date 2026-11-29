@@ -1,0 +1,61 @@
+# Shared contract for every group and capacity. Group files may only set
+# `group`, `latent` and `self_correction`; anything else is rejected by core/contract.py.
+version: bfs_2x2_v1
+seeds: [42, 1234, 2025]
+data:
+  # Historical fixed datasets, read in place and hash-verified; never copied or rewritten.
+  train: {path: runs/bfs_paper_aligned_data/train_n32.pt, meta: {n: 32, count: 50000, seed: 710003}, sha256: e23a2684047d299ad49242b033538d3430f7bbd89ebe87f55a46cb95f5459776}
+  validation: {path: runs/bfs_paper_aligned_data/val_n128.pt, meta: {n: 128, count: 1000, seed: 810003}, sha256: 502c9ca68583032db8e6679ffd122324d1f56a3b7955f683575a4879a88f344f}
+  test:
+    32: {path: runs/bfs_paper_aligned_data/test_n32.pt, meta: {n: 32, count: 1024, seed: 910003}, sha256: 3156751791a6b8c8217b565311889d59ce586865229727dc1fd39c331268249e}
+    64: {path: runs/bfs_paper_aligned_data/test_n64.pt, meta: {n: 64, count: 1024, seed: 910003}, sha256: 01b8d0eb790771b07066878476960184c804c36af4801cf1ce4777aae28a11b5}
+    128: {path: runs/bfs_paper_aligned_data/test_n128.pt, meta: {n: 128, count: 1024, seed: 910003}, sha256: 2ed8aa87e7be3f99a165fee099fef6c9140c0b92d6f6f6c9d70e1969be3b46d6}
+optimization:
+  optimizer: AdamW
+  lr: 0.001
+  betas: [0.9, 0.999]
+  eps: 1.0e-08
+  weight_decay: 0.01
+  scheduler: none
+  gradient_clip: none
+  batch_size: 32
+  epochs: 100
+  updates_per_epoch: 1563
+  total_updates: 156300
+  shuffle: without_replacement_per_epoch_generator_seeded_by_run_seed
+  precision: float32
+  matmul_precision: medium
+rollout:
+  mode: free_running            # identical for all four groups
+  initial_state: parent_self_reach_source_hidden_zero
+  steps: max_valid_hints_minus_one_min_1
+  terminal: absorbing_last_valid_hint
+  discrete_feedback: exact_one_hot_forward_straight_through_backward
+  continuous_feedback: softmax_parent_sigmoid_reach_plus_encoder_hidden
+loss:
+  pointer_ce_weight: 1.0
+  reach_bce_weight: 1.0
+  reduction: mean_over_nodes_and_graphs_then_mean_over_steps
+  target: teacher_hint_t_plus_1
+  extra_terms: none             # recovery loss is a logged subset of the same loss, not an added term
+corruption:
+  # Used only when self_correction is true; the plan is drawn for every group so RNG streams stay aligned.
+  batch_prob: 0.05
+  token_prob: 0.5
+  candidates: nodes_newly_reached_in_teacher_hint_t
+  apply_to: state_entering_step_t
+  pointer_target: uniform_over_all_nodes_including_current
+  reach_target: uniform_bit
+  pointer_operation: swap_current_argmax_with_target   # equals one-hot replacement for discrete rows
+  reach_operation: flip_if_decoded_differs_from_target
+  corrupted_entries: detached
+  plan_generator_seed_offset: 1000003
+validation:
+  every_epochs: 1
+  loops: max_valid_transitions_plus_1
+  metrics: [loss, pointer_ce, reach_bce, exact_fs, semantic_fs]
+evaluation:
+  loops: 12
+  sizes: [32, 64, 128]
+  batch_size: 16
+selection: last_epoch

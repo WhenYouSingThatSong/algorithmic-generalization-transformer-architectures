@@ -1,0 +1,11 @@
+# What the interventions do and do not identify
+
+The low-dimensional correctness variable is **not presumed identified**. Whole-vector site interchanges test state dependence. They can transport Parent identity, graph information, progress and a ready-to-use answer. In particular z patches also change keys and queries; a target-node replacement can affect other nodes' logits.
+
+Conditions include canonical→alternative (valid→valid), invalid-nonedge→invalid-distance (invalid→invalid), correct↔incorrect, shuffled graph donors, wrong target positions, and random displacements with exactly the matched donor displacement norm. Random controls are calibrated per graph and site without tuning to outcomes. Shuffled donors are deterministic one-position graph permutations. Full-vector interventions are deliberately reported separately from DAS and correctness-subspace interventions.
+
+Minimal graph counterfactuals hold the chosen Parent ID and feedback fields fixed while deleting its edge. Placebo removes a different target edge, preserves legality and all distances, and matches the number of changed adjacency cells. These are not perfectly matched degree/location interventions; the model can detect missing adjacency directly. Parent+full graph+source determine the semantic label, so an oracle structural verifier necessarily classifies it perfectly.
+
+Path pilot includes ordinary site ablations, recipient/clean target-layer restoration and a two-pass limited path experiment. For the latter, first remove target p@base and record the resulting target layer1 output. In a second run on the original recipient, replace the full layer1 tensor with recipient activations except for that altered target vector. Non-target layer1 outputs are clamped, as are upstream direct edge_bias inputs in the recipient run. This isolates the effect delivered at that receiver, **not** every microscopic path inside attention/MLPs. Downstream cross-node interactions remain live. Full-layer identity replacement is a numerical control.
+
+No separately isolated candidate subspace was established in advance. Candidate-subspace ablation/restoration and DAS require the stated evidence gate; empty numeric values must not be interpreted as zero effect.

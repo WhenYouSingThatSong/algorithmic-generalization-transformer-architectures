@@ -1,0 +1,42 @@
+# DRAFT pending approval (see reports/DFS_EXPERIMENT_AUDIT.md section 12).
+# Identical for A/B/C/D except `representation` and `self_correction`.
+groups:
+  A: {representation: discrete, self_correction: false}
+  B: {representation: discrete, self_correction: true}
+  C: {representation: continuous, self_correction: false}
+  D: {representation: continuous, self_correction: true}
+backbone: 2L256                  # PENDING: 2L256 | 4L384 | both (BFS 2x2 confirmed both)
+seeds: [42, 1234, 2025]
+epochs: 100
+batch_size: 32
+updates_per_epoch: 1563          # ceil(50000 / 32), last batch 16, no drop_last
+optimizer: {name: AdamW, lr: 0.001, betas: [0.9, 0.999], eps: 1.0e-08, weight_decay: 0.01}
+lr_scheduler: none
+gradient_clip: none              # PENDING: tiny CPU check diverges without clipping; 1.0 is stable
+precision: float32
+matmul_precision: medium
+compile: false
+rollout:
+  mode: teacher_anchored_windows # PENDING: vs full free-running from hint 0 (BFS 2x2 contract)
+  window_transitions: 8          # K; paper max_train_loop = 8
+  window_offset: uniform_per_batch
+  teacher_input_ratio: 0.125     # 1/K for every group
+  discrete_feedback: straight_through   # PENDING: straight_through (BFS 2x2) | none
+  continuous_feedback: soft_fields_plus_hidden   # PENDING: soft_fields_plus_hidden (BFS 2x2) | latent_direct
+  terminal_absorbing_training: false
+loss:
+  pointer_fields: cross_entropy_over_nodes     # pi_h, s_prev
+  color: cross_entropy_3
+  ticks: mse_in_tick_units                      # d, f, time (CLRS value * 100)
+  mask_one_fields: cross_entropy_over_nodes     # s, u, v, s_last
+  field_weights: 1.0
+self_correction:                  # B and D only, applied to teacher anchors
+  candidates: last_written_cells
+  batch_probability: 0.05         # paper recorrection_args.corruption_prob
+  cell_probability: 0.5           # paper tokenwise_corruption_prob
+  replacement: uniform_legal_value_may_equal_original
+  fields: [pi_h, s_prev, s_last, color, d, f, time, u]
+validation:
+  selection: {split: val_n32, metric: final_core_exact_graph_acc, tie_break: val_window_loss}
+  monitor_only: val_n128
+checkpoints: [best_validation, last]

@@ -1,0 +1,3 @@
+group: C
+latent: continuous
+self_correction: false

@@ -1,0 +1,3 @@
+group: D
+latent: continuous
+self_correction: true

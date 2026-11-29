@@ -1,0 +1,13 @@
+# DRAFT pending approval. Seeds are disjoint from BFS (710003/810003/910003)
+# and from the read-only audit seeds (99xxxx).
+algorithm: dfs
+sampler: clrs.build_sampler('dfs') default kwargs   # directed ER p=0.5, self-loops kept
+random_pos: false                                     # pos = i/n, same as BFS runs
+splits:
+  train_n32:  {n: 32,  count: 50000, seed: 720032}
+  val_n32:    {n: 32,  count: 1000,  seed: 820032}
+  val_n128:   {n: 128, count: 256,   seed: 820128}
+  test_n32:   {n: 32,  count: 1024,  seed: 920032}
+  test_n64:   {n: 64,  count: 1024,  seed: 920064}
+  test_n128:  {n: 128, count: 1024,  seed: 920128}
+storage: new/dfs_2x2_v1/runs/dfs_data/<split>.npz + <split>.json

@@ -1,0 +1,38 @@
+"""Minimal test runner (no pytest in the shared venv). Writes reports/test_results.json."""
+import importlib
+import json
+import sys
+import time
+import traceback
+from pathlib import Path
+EXPERIMENT_ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(EXPERIMENT_ROOT), str(EXPERIMENT_ROOT.parent)]
+import tests.helpers  # noqa: F401  (sets CPU-only environment first)
+
+MODULES: tuple[str, ...] = ('test_contract', 'test_semantics', 'test_feedback_gradient', 'test_corruption',
+                            'test_equivalence', 'test_recovery_plan', 'test_runtime')
+
+
+def main() -> int:
+    selected = sys.argv[1:] or list(MODULES)
+    results = []
+    for name in selected:
+        module = importlib.import_module(f'tests.{name}')
+        for attr in sorted(a for a in dir(module) if a.startswith('test_')):
+            start = time.time()
+            try:
+                details = getattr(module, attr)()
+                results.append(dict(test=f'{name}.{attr}', status='PASS', seconds=round(time.time()-start, 2), details=details))
+                print(f'PASS {name}.{attr} ({time.time()-start:.1f}s)', flush=True)
+            except Exception:
+                results.append(dict(test=f'{name}.{attr}', status='FAIL', seconds=round(time.time()-start, 2), error=traceback.format_exc()))
+                print(f'FAIL {name}.{attr}\n{traceback.format_exc()}', flush=True)
+    failed = [r for r in results if r['status'] != 'PASS']
+    out = EXPERIMENT_ROOT/'reports'/('test_results.json' if not sys.argv[1:] else 'test_results_partial.json')
+    out.write_text(json.dumps(dict(passed=len(results)-len(failed), failed=len(failed), results=results), indent=2, default=str))
+    print(f'{len(results)-len(failed)} passed, {len(failed)} failed', flush=True)
+    return 1 if failed else 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

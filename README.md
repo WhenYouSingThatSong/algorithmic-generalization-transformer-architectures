@@ -1,143 +1,23 @@
-<div align="center">
+# Algorithmic Self-Correction
 
-# Unlocking Out-of-Distribution Generalization in Transformers via Recursive Latent Space Reasoning
+Luminosyue 的 BFS、DFS 与插入排序实验代码、配置和研究说明。
 
-**Awni Altabaa** · **Siyu Chen** · **John Lafferty** · **Zhuoran Yang**
+本仓库是服务器实验源码与本地分析脚本的时间点快照。它包含代码和 Markdown 报告；模型权重、冻结数据、原始轨迹、生成表格/图表、日志和大归档保存在实验服务器，未随源码上传。运行实验仍需准备对应数据和 checkpoint，代码内历史绝对路径需按环境调整。
 
-*Enhancing Transformer architectures with recursive latent space reasoning mechanisms for robust algorithmic generalization*
+|项目|代码入口|实验说明|
+|---|---|---|
+|BFS 2×2|[bfs_2x2_v1](bfs_2x2_v1/)|[正式研究报告](bfs_2x2_v1/reports/formal_test_v1/FINAL_RESEARCH_REPORT.md)|
+|BFS Recovery|[recovery_eval.py](bfs_2x2_v1/scripts/recovery_eval.py)|[Recovery汇总](reports/bfs_steering_v1/RECOVERY_FINAL_SUMMARY.md)|
+|BFS 状态转移|[state_transition_v1](bfs_2x2_v1/reports/state_transition_v1/)|[状态转移分析](bfs_2x2_v1/reports/state_transition_v1/STATE_TRANSITION_ANALYSIS.md)|
+|BFS 内部机制|[error_mechanism_v1](bfs_2x2_v1/reports/error_mechanism_v1/)|[机制结论](bfs_2x2_v1/reports/error_mechanism_v1/FINAL_MECHANISM_ANALYSIS.md)|
+|BFS Phase8|[parent_update_mechanism_v1](bfs_2x2_v1/reports/parent_update_mechanism_v1/)|[协议](bfs_2x2_v1/reports/parent_update_mechanism_v1/PROTOCOL.md)；快照时正在进行，不是最终结论|
+|DFS 2×2|[dfs_2x2_v1](dfs_2x2_v1/)|[审计记录](dfs_2x2_v1/reports/DFS_AUDIT.md)；旧审计进度不代表当前运行状态|
+|插入排序|[insertion_sort](insertion_sort/)|[v1评测](insertion_sort/reports/insertion_sort_v1/eval_recovery/evaluation_report.md)、[v2训练状态](insertion_sort/reports/insertion_sort_v2/training_report.md)|
 
-<!-- TODO: add arxiv link -->
+## 来源与复现边界
 
-</div>
+底层项目来自 [WhenYouSingThatSong/algorithmic-generalization-transformer-architectures](https://github.com/WhenYouSingThatSong/algorithmic-generalization-transformer-architectures)。原 [LICENSE](LICENSE) 和 [上游README](docs/UPSTREAM_README.md) 保留。依赖声明见 [requirements.txt](requirements.txt) 和 [requirements-lock.txt](requirements-lock.txt)；不同历史实验环境不一定相同。
 
----
+[来源清单](_publication/SERVER_SOURCE_MANIFEST.json)记录服务器读取时间、上游提交和逐文件SHA256。本地与服务器同名但内容不同的文件保存在`_publication/local_variants/`，服务器版本是对应实验目录的主版本。本地补充文件见[清单](_publication/LOCAL_SOURCE_MANIFEST.json)。
 
-## 💡 Abstract
-
-Systematic, compositional generalization beyond the training distribution remains a core challenge in machine learning—and a critical bottleneck for the emergent reasoning abilities of modern language models.
-
-This work investigates out-of-distribution (OOD) generalization in Transformer networks using a GSM8K-style modular arithmetic on computational graphs task as a testbed.
-
-<!-- 
-### ⭐ Key Contributions
--->
-We introduce and explore **four architectural mechanisms** aimed at enhancing OOD generalization:
-
-1. **🔄 Input-adaptive recurrence** - Recurrent architecture that scales computation through input-adaptive recurrence.
-2. **📚 Algorithmic supervision** - Structured learning objectives that encode algorithmic knowledge  
-3. **⚓ Anchored latent representations** - Discrete bottlenecks for stable feature learning
-4. **🔧 Explicit error-correction mechanism** - Built-in self-correction capabilities
-<!--
-### 📊 Results
--->
-Collectively, these mechanisms yield an architectural approach for **native and scalable latent space reasoning** in Transformer networks with robust algorithmic generalization capabilities. We complement these empirical results with a detailed **mechanistic interpretability analysis** that reveals how these mechanisms give rise to robust OOD generalization abilities.
-
----
-<!-- 
-## 🗂️ Repository Structure
-
-```
-📁 algorithmic-generalization-transformer-architectures/
-├── 📄 LICENSE                          # Project license
-├── 📄 README.md                        # This file
-├── 📁 experiments/                     # Main experimental code
-│   ├── 🐍 dag_generator.py            # Computational graph generation
-│   ├── 🐍 generate_data.py            # Data generation utilities
-│   ├── 🐍 model.py                    # Core model implementations
-│   ├── 📄 readme.md                   # Detailed experiment instructions
-│   ├── 🐍 tokenizers.py               # Custom tokenization methods
-│   ├── 🐍 train.py                    # Main training script
-│   ├── 🐍 utils.py                    # Utility functions
-│   ├── 📁 baselines/                  # Baseline model implementations
-│   │   ├── 🐍 baseline_cot_train.py   # Chain-of-thought baseline training
-│   │   ├── 🐍 baseline_models.py      # Standard baseline architectures
-│   │   ├── 🐍 baseline_train.py       # General baseline training
-│   │   └── 🐍 generate_cot_data.py    # CoT data generation
-│   ├── 📁 checkpoints/                # Saved model checkpoints
-│   │   └── 📁 demo_group-demo_run/    # Example checkpoint
-│   ├── 📁 configs/                    # Runtime configuration files
-│   ├── 📁 data/                       # Generated datasets
-│   │   └── 📁 Tr32Test128-ADD/        # Example dataset (32→128 nodes, ADD operations)
-│   │       ├── 🗃️ train_data.pt       # Training dataset
-│   │       ├── 🗃️ val_data.pt         # Validation dataset
-│   │       └── 🔧 tokenizer.pickle    # Associated tokenizer
-│   ├── 📁 evaluation/                 # Model evaluation tools
-│   │   ├── 🐍 eval_baseline_model.py  # Baseline model evaluation
-│   │   ├── 🐍 eval_cot_baseline_model.py # CoT baseline evaluation
-│   │   ├── 🐍 eval_model.py           # Main model evaluation
-│   │   ├── 🐍 eval_nointerm_model.py  # No-intermediate evaluation
-│   │   ├── 📓 generate_cot_depth_generalization_datasets.ipynb # CoT dataset notebook
-│   │   ├── 🐍 generate_cot_depth_generalization_datasets.py # CoT dataset script
-│   │   ├── 🐍 generate_depth_generalization_datasets.py # Main dataset generation
-│   │   ├── 🐍 metric_utils.py         # Evaluation metrics
-│   │   ├── 📁 results/                # Evaluation results
-│   │   └── 📁 val_datasets/           # Generated evaluation datasets
-│   │       └── 📁 Tr32Test128/        # Example evaluation data
-│   ├── 📁 example_configs/            # Example configuration files
-│   │   ├── 📁 CoT/                    # Chain-of-Thought configurations
-│   │   │   ├── ⚙️ data_config.yaml
-│   │   │   ├── ⚙️ model_config.yaml
-│   │   │   └── ⚙️ train_config.yaml
-│   │   ├── 📁 feedforward_or_recurrent/ # Baseline configurations
-│   │   │   ├── ⚙️ data_config.yaml
-│   │   │   ├── ⚙️ model_config.yaml
-│   │   │   └── ⚙️ train_config.yaml
-│   │   └── 📁 our_method/             # Our method configurations
-│   │       ├── ⚙️ data_config.yaml
-│   │       ├── ⚙️ model_config.yaml
-│   │       └── ⚙️ train_config.yaml
-│   ├── 📁 lightning_logs/             # Training logs
-│   └── 📁 model_interp/               # Model interpretability analysis
-│       ├── 🐍 conduct_controlled_exp.py # Controlled experiments
-│       ├── 📓 transformer_model_interpretation_documented.ipynb # Analysis notebook
-│       ├── 📁 base_config-Nodes32-ADD/ # Interpretation configuration
-│       │   ├── ⚙️ data_config.yaml
-│       │   ├── ⚙️ model_config.yaml
-│       │   └── ⚙️ train_config.yaml
-│       ├── 📁 demo_checkpoint/         # Pre-trained model checkpoint
-│       │   └── 💾 last.ckpt
-│       └── 📁 figures/                 # Visualization outputs
-│           ├── 🌐 L0_head_view.html
-│           └── 🌐 L0_model_view.html
-└── 📁 Simtransformer/                 # Simulation framework
-    ├── 📄 README.md                   # Framework documentation
-    ├── 📁 configurations/             # Global configuration templates
-    │   ├── ⚙️ data_config_default.yaml
-    │   ├── ⚙️ model_config_default.yaml
-    │   ├── ⚙️ probe_config_default.yaml
-    │   └── ⚙️ train_config_default.yaml
-    └── 📁 simtransformer/             # Core framework code
-        ├── 🐍 manager.py              # Experiment management
-        ├── 🐍 model_bank.py           # Model registry
-        ├── 🐍 model_base.py           # Base model classes
-        ├── 🐍 module_base.py          # Base module classes
-        ├── 📄 README.md               # Framework details
-        ├── 🐍 utils.py                # Framework utilities
-        └── 📁 configurations/         # Local configurations
-            ├── ⚙️ data_config_default.yaml
-            ├── ⚙️ model_config_default.yaml
-            ├── ⚙️ probe_config_default.yaml
-            └── ⚙️ train_config_default.yaml
-``` -->
-
-### 📂 Organization of Codebase
-
-- **`experiments/`** - Contains the main experimental code for training and evaluating models with the proposed architectural mechanisms
-- **`experiments/baselines/`** - Baseline implementations for comparison including chain-of-thought models and standard transformers
-- **`experiments/evaluation/`** - Code for evaluating the algorithmic generalization capabilities of different methods.
-- **`experiments/model_interp/`** - Mechanistic interpretability analysis tools and visualizations
-- **`Simtransformer/`** - Helper framework implementing Transformer modules and related utilities
-
-See [`experiments/readme.md`](experiments/readme.md) for instructions on how to reproduce the experiments in the paper.
-
-<!-- TODO -->
-<!-- ## Citation
-
-```bibtex
-@article{altabaa2025unlocking,
-  title = {Unlocking Out-of-Distribution Generalization in Transformers via Recursive Latent Space Reasoning},
-  author = {Altabaa, Awni and Chen, Siyu and Yang, Zhuoran and Lafferty, John},
-  year = {2025},
-  journal = {arXiv preprint arxiv:[...]}
-}
-``` -->
+旧报告包含原环境路径、已被更新的进度文字或未上传的大数据链接，应结合最新阶段报告阅读。正式测试、注入Recovery、机制Pilot和正在进行的Phase8不能混作一个实验。此快照没有启动训练、修改正式checkpoint或改变DFS队列。

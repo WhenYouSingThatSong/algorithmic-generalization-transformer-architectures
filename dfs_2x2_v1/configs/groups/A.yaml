@@ -1,0 +1,3 @@
+group: A
+latent: discrete
+self_correction: false
