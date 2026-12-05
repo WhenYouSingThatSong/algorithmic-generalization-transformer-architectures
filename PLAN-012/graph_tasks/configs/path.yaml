@@ -1,0 +1,16 @@
+task:
+  kind: path
+  edge_max: 3
+  max_distance: 63
+size: 4                 # grid side; 4x4 nodes
+rounds: 8
+model:
+  width: 64
+  heads: 4
+  continuous_gradient: full
+batch_size: 16
+steps: 100
+learning_rate: 0.001
+seed: 17
+eval_batches: 4
+swap_probability: 0.5

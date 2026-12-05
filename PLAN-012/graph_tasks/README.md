@@ -1,0 +1,57 @@
+# 带权单源最短路与图着色
+
+这两项 PLAN-012 候选任务有独立的训练与评估入口。每份 checkpoint 可以在固定权重下单独改变图规模、推理轮数，图着色还可改变边密度。默认评估在干净图上自由运行。
+
+## 运行
+
+在仓库根目录使用现有的 `looped-repro` Python 环境。以下示例的短训练用于验收运行入口。
+
+```powershell
+python PLAN-012/graph_tasks/run.py train --task path --steps 3 --output PLAN-012/graph_tasks/runs/path-demo
+python PLAN-012/graph_tasks/run.py eval PLAN-012/graph_tasks/runs/path-demo/model.pt --size 6 --rounds 12 --split dev
+
+python PLAN-012/graph_tasks/run.py train --task coloring --channel discrete --training self_correction --steps 3 --output PLAN-012/graph_tasks/runs/color-demo
+python PLAN-012/graph_tasks/run.py eval PLAN-012/graph_tasks/runs/color-demo/model.pt --size 16 --rounds 8 --split dev
+python PLAN-012/graph_tasks/run.py eval PLAN-012/graph_tasks/runs/color-demo/model.pt --size 16 --rounds 2 --probe local-color
+python -m unittest discover -s PLAN-012 -p "test_*.py" -v
+```
+
+`--channel discrete|continuous` 与 `--training normal|self_correction` 选定一格。默认连续、普通训练。两份可复制的完整配置为 [path.yaml](configs/path.yaml) 和 [coloring.yaml](configs/coloring.yaml)。用 `--config PATH` 代替 `--task` 读取自定义配置。训练和评估命令都接受 `--size`、`--rounds`、`--device`。评估还接受 `--edge-probability`（仅图着色）。`--output` 需要新的目录，保存有效配置和权重到 `model.pt`，逐轮 ID 计数到 `metrics.json`。
+
+训练图按种子在线生成。评估的 `id/dev/test` 是三个独立设定种子的图流，规模、难度由调用者指定；选 `test` 本身不会改变规模。相同 split、规模、生成参数和批量设置会重现同一批题，推理轮数可以独立改变。开发建议使用 `dev`，正式外推条件冻结后再使用 `test`。
+
+## 两项任务
+
+**带权单源最短路**使用边长为 `size` 的无障碍方格，边沿上下左右双向连通，同一无向边两侧的正整数权重相同。每图随机选一个源点，它始终为 0，其余点从无穷大开始。第 t 轮的参考值是所有至多用 t 条边的路径中的最短距离，按同步 Bellman–Ford 计算。达到固定点后的参考值为最终最短距离。训练在所有轮的非源节点上做距离分类。神经网络自行预测新距离，允许上调或下调。单测使用独立 Dijkstra 核对最终距离。
+
+词表在建模时固定。`max_distance` 是最大有限标签，下一号表示无穷大。网格存在一条至多含 `2 × (size−1)` 条边的曼哈顿路径，因此要求 `max_distance ≥ 2 × (size−1) × edge_max`。超界规模会明确报错。默认边权 1–3、最大距离 63，支持边长 2–11。更大尺度需在训练前设定足够大的值域。距离按类别学习，支持某个编号不代表训练中学过它。
+
+**图着色**生成连通、保证可 k 着色的无向简单图。生成器内部先选一份颜色数量近似平衡的着色，随机打乱节点编号和颜色编号，在不同颜色间建一棵生成树，并按 `edge_probability` 加边。`size` 是顶点数，`clue_fraction` 控制公开且固定颜色的节点比例；其余节点以 UNKNOWN 开始。每个节点另有一个与隐藏着色独立的随机优先值，用于打破局部对称。完整生成着色仅用于构造图和已知解探针。模型只能看到图、公开线索和优先值。
+
+每轮训练都计算相邻节点独立按预测概率取色时的同色概率，对至少有一个自由端点的边求平均，再对轮次求平均。公开线索在损失与交接中始终固定。任一满足全部边约束和线索的着色都算合法。此生成器评估的是可满足的带线索着色，可通过配置将线索比例设为零。
+
+## 同一份权重怎样处理不同图
+
+每个顶点对应一个槽，每轮用同一个图局部 Transformer block 更新所有槽。查询来自顶点自身，键和值来自自己与实际邻居；邻居消息带边权嵌入。采用独立于节点总数的共享投影，双向读取，无按节点编号学习的嵌入。每轮的消息传播范围是一跳。这一选择给出了邻接关系，适合研究如何使用和交接邻居信息；用它衡量寻址能力时，应注明候选邻居已经由图提供。
+
+离散通道对当前预测取 argmax 再嵌入；连续通道传隐藏向量，可用 `model.continuous_gradient: full|detach` 控制跨轮梯度。源点或颜色线索每轮都固定。此设计参考模 23 DAG 的显式读出和按轮推进、分层 min-plus DAG 的两条交接路径。整槽写入替换复用了 [Swap](../loop_grid/corruption.py)。
+
+## 实际注入什么错误
+
+自纠错训练在每批选择一个非末轮的交接边界。每张图以 `swap_probability` 的概率请求替换一个均匀抽样的自由节点。可通过 `swap_after_round` 指定从 1 开始的固定边界；默认随机。供体来自同批另一张图、同轮同地址的自由节点，使用模型实际读出的值。
+
+- 最短路要求接收槽当前读对，同步标签与换入值不同。
+- 图着色要求接收槽原来没有入射冲突，换入颜色后与至少一个邻居同色。只替换一个槽，因此允许明确归因到该次改色。
+- 离散版换符号，连续版换整份写入向量，并截断供体梯度。图结构、线索与其他位置仍属于接收图。跨图供体可能携带上下文差异。找不到合格供体时跳过，因此输出同时记录 `requested` 和 `applied`。训练早期两者可能相差很大。
+
+干净评估无需供体。`eval --probe swap` 在完全相同的实例上附加一次带替换的运行，报告实际施加的次数及下一轮和末轮恢复的数量。
+
+## 怎么读逐轮结果
+
+| 任务 | 主要口径 |
+| --- | --- |
+| 最短路 | `step_accuracy` 对照本轮同步真值，`final_distance_accuracy` 对照已收敛真值。`oracle_final_distance_fraction` 给出参考算法此轮已达到最终距离的比例。`updates` 单列本应发生更新的位置，`ready_updates` 进一步要求前一轮自身及所有邻居都读对。 |
+| 自然错误 | `first_readout_error_graphs` 统计第一次出现非源槽读错的图数。`threatened` 统计对模型收到的符号状态执行一次标准松弛就会偏离本轮真值的位置，并报告这些位置实际有多少读对。这些是读出轨迹诊断，不能单独给出因果归因。`final_distance_above_id_bound` 单列最终距离超过训练网格理论上界的位置。 |
+| 图着色 | 统计同色边数/总边数、冲突顶点数/总顶点数和每图平均冲突边数。整图合法比例作为补充。评价直接检查边约束，接受所有合规着色。 |
+
+图着色的 `--probe local-color` 单独考察从合法半成品续算。它在同一底图上构造三个起点：完好的合法着色、把一个自由节点改成与邻居冲突的颜色、在可行时把同一节点改成另一个合法颜色。对可配对实例优先选择两种替换都能构造的节点。只存在造错机会的图仍纳入冲突诊断。`eligible_graphs` 是各分支分母，`paired_*` 是三分支同一子集上的计数。按轮报告局部是否合法、是否保留该颜色及全图有多少顶点被改写。即使使用连续通道，探针的起点也是明确给定并重新嵌入的符号着色，干净主评估则从公开线索和 UNKNOWN 自由运行。

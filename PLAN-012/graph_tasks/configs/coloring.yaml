@@ -1,0 +1,17 @@
+task:
+  kind: coloring
+  colors: 3
+  edge_probability: 0.25
+  clue_fraction: 0.3
+size: 10                # number of vertices
+rounds: 5
+model:
+  width: 64
+  heads: 4
+  continuous_gradient: full
+batch_size: 16
+steps: 100
+learning_rate: 0.001
+seed: 17
+eval_batches: 4
+swap_probability: 0.5

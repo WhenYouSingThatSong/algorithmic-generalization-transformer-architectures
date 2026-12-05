@@ -1,0 +1,25 @@
+task:
+  depth: 4             # Number of non-source layers
+  layer_width: 4       # Slots per layer, including the sources
+  source_max: 4        # Source values in [0, source_max]
+  edge_max: 2          # Edge weights in [0, edge_max]
+  hold_rounds: 0       # Extra rounds after the last layer resolves
+model:
+  hidden_size: 64
+  num_layers: 1        # Encoder blocks per round; reused at every round
+  num_heads: 4
+  dropout: 0.0
+  continuous_carry_size: full  # full | k; k variable coordinates per non-source slot
+  continuous_gradient: full  # full | detach
+corruption:
+  after_round: random  # random | 1-based integer; one boundary per batch
+  slot_rate: 0.25      # Bernoulli probability per eligible slot
+  scope: resolved      # resolved | frontier
+training:
+  discrete_feedback: predicted  # predicted | teacher_forced (training only)
+  supervision: all     # all | resolved; both exclude source slots
+  steps: 100
+  batch_size: 32
+  learning_rate: 0.001
+  seed: 17
+  eval_batches: 8
