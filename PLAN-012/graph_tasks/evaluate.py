@@ -1,4 +1,4 @@
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import asdict
 
 import torch
@@ -33,8 +33,40 @@ def completion_summary(first_rounds, budget):
     }
 
 
+def add_path_strata(counts, correct, free, in_bound, frequent):
+    counts["graphs"] += len(free)
+    solved = (correct | ~free).all(-1)
+    counts["solved_graphs"] += int(solved.sum())
+    for name, inside in (("id_bound", in_bound), ("frequent", frequent)):
+        if inside is None:
+            continue
+        graph_inside = (inside | ~free).all(-1)
+        for label, nodes, graphs in (("in", inside & free, graph_inside),
+                                     ("out", ~inside & free, ~graph_inside)):
+            prefix = f"{label}_{name}_"
+            counts[prefix+"nodes"] += int(nodes.sum())
+            counts[prefix+"correct"] += int((correct & nodes).sum())
+            counts[prefix+"graphs"] += int(graphs.sum())
+            counts[prefix+"solved"] += int((solved & graphs).sum())
+
+
+def add_regional_errors(records, graph, target_mask, clean, dirty, trace, boundary):
+    neighbors = (graph.gather(target_mask) & graph.weights.ne(0)).any(-1)
+    cohort = target_mask.any(-1, keepdim=True) & ~graph.fixed
+    for name, region in (("target", target_mask), ("one_hop", neighbors & ~target_mask),
+                         ("other", ~neighbors & ~target_mask)):
+        mask = cohort & region
+        for t in range(boundary, len(trace)):
+            c = clean[t] == trace[t]
+            d = dirty[t] == trace[t]
+            records[t-boundary+1, name].update(nodes=int(mask.sum()), clean_wrong=int((mask & ~c).sum()),
+                                               dirty_wrong=int((mask & ~d).sum()), new_errors=int((mask & c & ~d).sum()),
+                                               errors_removed=int((mask & ~c & d).sum()))
+
+
 @torch.no_grad()
-def evaluate(model, cfg, channel, size, rounds, batches, split, device, swapped=False):
+def evaluate(model, cfg, channel, size, rounds, batches, split, device, swapped=False, *,
+             label_counts=None, min_frequency=1, training_bound=None):
     if rounds < 1 or batches < 1 or (swapped and rounds < 2):
         raise ValueError("Invalid evaluation budget; swaps need at least two rounds.")
     task = cfg.task
@@ -44,26 +76,39 @@ def evaluate(model, cfg, channel, size, rounds, batches, split, device, swapped=
     model.eval()
     names = ("clean", "swapped") if swapped else ("clean",)
     records = {name: [Counter() for _ in range(rounds)] for name in names}
+    regional = defaultdict(Counter)
+    by_boundary = defaultdict(Counter)
+    frequencies = None if label_counts is None else torch.as_tensor(label_counts, device=device)
+    if min_frequency < 1:
+        raise ValueError("min_frequency must be positive")
+    instance_is_path = not isinstance(task, Coloring)
+    if instance_is_path:
+        training_bound = task.distance_bound(cfg.size) if training_bound is None else training_bound
     first_rounds = {name: [] for name in names}
     events = Counter()
     for _ in range(batches):
         instance = task.sample(size, rounds, cfg.batch_size, data)
         graph = instance.graph
         for name in names:
-            event = (Intervention(task, instance, rounds, cfg.swap_probability, noise, cfg.swap_after_round)
+            event = (Intervention(task, instance, rounds, cfg.swap_probability, noise, cfg.swap_after_round, cfg=cfg)
                      if name == "swapped" else None)
             logits = model(graph, rounds, channel, event)
             ids = graph.decode(logits)
+            if name == "clean" and swapped:
+                clean_ids = ids
             prev = graph.initial
             seen_error = torch.zeros(prev.size(0), dtype=torch.bool, device=device)
             first_solved = prev.new_zeros(prev.size(0))
             first_lost = torch.zeros_like(first_solved)
             if instance.trace is not None:
-                above_id_bound = (~graph.fixed) & (instance.solution > task.distance_bound(cfg.size))
+                in_bound = instance.solution <= training_bound
+                above_id_bound = (~graph.fixed) & ~in_bound
+                frequent = None if frequencies is None else frequencies[instance.solution] >= min_frequency
             for t in range(rounds):
                 if instance.trace is not None:
                     counts = task.round_counts(instance, t, ids[t], prev)
                     solved = ids[t].eq(instance.solution).all(-1)
+                    add_path_strata(records[name][t], ids[t].eq(instance.solution), ~graph.fixed, in_bound, frequent)
                     off_trace = (ids[t] != instance.trace[t]).any(-1)
                     records[name][t].update(first_readout_error_graphs=(off_trace & ~seen_error).sum().item(),
                                             graphs_seen=off_trace.numel(),
@@ -79,12 +124,17 @@ def evaluate(model, cfg, channel, size, rounds, batches, split, device, swapped=
                 first_solved.masked_fill_(solved & (first_solved == 0), t + 1)
                 prev = ids[t]
                 if event is not None and t + 1 == event.after_round:
-                    prev = event.swap.replace(prev)
+                    prev = event.handover_ids
             first_rounds[name].extend(torch.stack((first_solved, first_lost), dim=1).tolist())
             if event is not None:
                 swap = event.swap
                 applied = swap.applied
-                events.update(requested=swap.requested.sum().item(), applied=applied.sum().item())
+                detail = dict(graphs=len(applied), available=event.available, requested=int(swap.requested.sum()),
+                              applied=int(applied.sum()), **event.errors)
+                events.update(detail)
+                by_boundary[event.after_round].update(detail)
+                if instance_is_path:
+                    add_regional_errors(regional, graph, applied, clean_ids, ids, instance.trace, event.after_round)
                 for label, t in (("next", event.after_round), ("last", rounds - 1)):
                     if isinstance(task, Coloring):
                         okay = task.conflicts(graph, ids[t]) == 0
@@ -95,13 +145,25 @@ def evaluate(model, cfg, channel, size, rounds, batches, split, device, swapped=
               "batches": batches, "batch_size": cfg.batch_size, "task_parameters": asdict(task)}
     if not isinstance(task, Coloring):
         report["training_grid_side"] = cfg.size
-        report["training_distance_bound"] = task.distance_bound(cfg.size)
+        report["training_distance_bound"] = training_bound
+        report["training_label_counts"] = label_counts
+        report["min_training_frequency"] = min_frequency
     for name in names:
         report[name] = [{"round": t, **counts, **task.scores(counts)}
                         for t, counts in enumerate(records[name], 1)]
+        if instance_is_path:
+            for row in report[name]:
+                row["graph_solved_rate"] = ratio(row["solved_graphs"], row["graphs"])
+                for label in ("in_id_bound_", "out_id_bound_", "in_frequent_", "out_frequent_"):
+                    if label+"graphs" in row:
+                        row[label+"graph_solved_rate"] = ratio(row[label+"solved"], row[label+"graphs"])
+                        row[label+"node_accuracy"] = ratio(row[label+"correct"], row[label+"nodes"])
     report["completion"] = {name: completion_summary(first_rounds[name], rounds) for name in names}
     if swapped:
         report["interventions"] = dict(events)
+        report["by_boundary"] = {k: dict(v) for k, v in by_boundary.items()}
+        report["regional_errors"] = [dict(rounds_after=k, region=name, **v)
+                                     for (k, name), v in sorted(regional.items())]
     return report
 
 

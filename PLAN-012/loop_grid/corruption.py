@@ -10,11 +10,12 @@ class Swap:
     requested: torch.Tensor  # Bernoulli draws on eligible slots
     applied: torch.Tensor    # requested slots with an available different-value donor
     donor: torch.Tensor      # batch index of the donor at the same slot address
+    donor_slots: torch.Tensor | None = None
 
     def replace(self, state):
         """Read all donors before writing. Do not backpropagate into another example."""
         slots = torch.arange(state.size(1), device=state.device)
-        donor_state = state[self.donor, slots].detach()
+        donor_state = state[self.donor, slots if self.donor_slots is None else self.donor_slots].detach()
         mask = self.applied if state.ndim == 2 else self.applied.unsqueeze(-1)
         return torch.where(mask, donor_state, state)
 

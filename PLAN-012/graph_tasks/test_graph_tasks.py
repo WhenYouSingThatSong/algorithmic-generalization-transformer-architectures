@@ -14,6 +14,7 @@ from graph_tasks.intervention import Intervention
 from graph_tasks.model import GraphLoop, ModelConfig
 from graph_tasks.path import WeightedPath
 from graph_tasks.run import train
+from graph_tasks.paired import paired_probe
 
 
 def cpu(seed):
@@ -21,6 +22,70 @@ def cpu(seed):
 
 
 class TaskTests(unittest.TestCase):
+    def test_one_hop_handover_can_hide_a_required_distance_update(self):
+        from graph_tasks.intervention import Planned
+        from loop_grid.corruption import Swap
+
+        # Two paths s--u--v differ only in w(s,u). A substitution at u makes
+        # the messages available to v identical on pass two, despite two labels.
+        task = WeightedPath(edge_max=3)
+        edges = torch.tensor([[[1, 0], [0, 2], [1, 0]]]).expand(2, -1, -1)
+        weights = torch.tensor([[[3, 0], [3, 1], [1, 0]], [[1, 0], [1, 1], [1, 0]]])
+        start = torch.tensor([[0, task.infinity, task.infinity]]).expand(2, -1)
+        g = Graph(edges, weights, start, start == 0, torch.zeros_like(start).float())
+        _, trace = task.oracle(g, 2)
+        self.assertEqual(trace[1, :, 2].tolist(), [4, 2])
+        mask = torch.zeros_like(start, dtype=torch.bool)
+        mask[0, 1] = True
+        swap = Planned(Swap(1, mask, mask, torch.ones_like(start)))
+        model = GraphLoop(task, ModelConfig(12, 2))
+        for channel in ("continuous", "discrete"):
+            logits = model(g, 2, channel, swap)
+            torch.testing.assert_close(logits[1, 0, 2], logits[1, 1, 2])
+
+    def test_label_histogram_and_graph_strata(self):
+        cfg = Config(WeightedPath(), ModelConfig(12, 2), 2, 3, steps=2, batch_size=8)
+        model, stats = train(cfg, "continuous", "normal", "cpu")
+        counts = stats["training_label_counts"]
+        self.assertEqual(sum(counts), 2*8*3*3)
+        self.assertEqual(counts[0], 0)  # source was excluded from the loss
+        r = evaluate(model, cfg, "continuous", 3, 4, 2, "dev", "cpu", swapped=True,
+                     label_counts=counts, min_frequency=sum(counts)+1)
+        for row in r["clean"]:
+            self.assertEqual(row["in_frequent_graphs"], 0)
+            self.assertIsNone(row["in_frequent_graph_solved_rate"])
+            self.assertEqual(row["out_frequent_graphs"], 16)
+            self.assertEqual(row["in_id_bound_nodes"]+row["out_id_bound_nodes"], row["nodes"])
+            self.assertEqual(row["graph_solved_rate"], row["solved_graphs"]/16)
+        for x in r["regional_errors"]:
+            self.assertEqual(x["dirty_wrong"]-x["clean_wrong"], x["new_errors"]-x["errors_removed"])
+
+    def test_natural_color_cohorts_use_intact_and_matched_substitution(self):
+        n, b = 4, 9
+        neighbors = torch.tensor([[1,3], [0,2], [1,3], [0,2]]).expand(b,-1,-1)
+        ids = (torch.arange(n).remainder(2)[None, :] + torch.arange(b)[:, None]) % 3
+        graph = Graph(neighbors, torch.ones_like(neighbors), torch.full_like(ids,3),
+                      torch.zeros_like(ids,dtype=torch.bool), ids.float())
+        instance = Instance(graph, ids, None)
+        class Echo(torch.nn.Module):
+            def forward(self, g, rounds, channel, intervention=None):
+                state = g.priority.long()
+                writes = []
+                for t in range(1, rounds+1):
+                    writes.append(F.one_hot(state, 3).float())
+                    if intervention is not None and t == intervention.after_round:
+                        state = intervention.plan(state).replace(state)
+                return torch.stack(writes)
+        cfg = Config(Coloring(), ModelConfig(), n, 3, batch_size=b)
+        with patch.object(Coloring, "sample", return_value=instance):
+            result = paired_probe({"C":(Echo(),"continuous"), "D":(Echo(),"continuous")}, cfg, n, 3, 1,
+                                  "dev", "cpu", natural_color=True, boundary=1)
+        self.assertEqual(result["coverage"]["common"]["rate"], 1.)
+        for row in result["results"]:
+            self.assertEqual(row["identity_retained"], b)
+            self.assertEqual(row["unrelated_different_from_intact"], 0)
+            self.assertEqual(row["solved"], 0 if row["arm"] == "conflict" else b)
+
     def test_grid_topology_and_dijkstra(self):
         task = WeightedPath()
         for side in (2, 4, 6):

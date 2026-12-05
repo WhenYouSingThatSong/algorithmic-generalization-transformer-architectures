@@ -21,10 +21,23 @@ class Config:
     eval_batches: int = 4
     swap_probability: float = 0.5
     swap_after_round: int | None = None
+    error_mode: str = "any"
+    require_clean_donor: bool = False
+    cross_slot_pool: bool = False
+    swap_mode: str = "semantic_swap"
+    noise_scale: float = 1.0
 
     def validate(self):
         self.task.validate(self.size)
         self.model.validate()
+        if self.swap_mode not in ("semantic_swap", "same_readout_swap", "gaussian_noise"):
+            raise ValueError("Unknown swap_mode")
+        if self.error_mode not in ("any", "below_optimal", "underestimate", "overestimate"):
+            raise ValueError("Unknown error_mode")
+        if self.error_mode != "any" and (self.task.kind != "path" or self.swap_mode == "same_readout_swap"):
+            raise ValueError("Distance error filters apply to path semantic candidates only.")
+        if not 0 <= self.noise_scale < float("inf"):
+            raise ValueError("noise_scale must be finite and nonnegative")
         if min(self.rounds, self.steps, self.eval_batches, self.batch_size) < 1:
             raise ValueError("Round, step and batch budgets must be positive.")
         if not 0 <= self.swap_probability <= 1 or self.learning_rate <= 0:

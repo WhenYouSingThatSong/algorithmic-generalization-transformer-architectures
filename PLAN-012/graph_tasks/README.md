@@ -48,6 +48,18 @@ python -m unittest discover -s PLAN-012 -p "test_*.py" -v
 
 干净评估无需供体。`eval --probe swap` 在完全相同的实例上附加一次带替换的运行，报告实际施加的次数及下一轮和末轮恢复的数量。
 
+### 自然轨迹上的配对比较
+
+```powershell
+python PLAN-012/graph_tasks/run.py eval tmp/color-c/model.pt --compare tmp/color-d/model.pt --probe natural-color --after-round 3 --split dev
+python PLAN-012/graph_tasks/run.py eval tmp/path-c/model.pt --compare tmp/path-d/model.pt --probe paired-swap --error-mode below_optimal --split dev
+python PLAN-012/graph_tasks/run.py eval tmp/path-d/model.pt --probe swap --size 6 --rounds 12 --min-frequency 10 --split dev
+```
+
+`natural-color` 从整图已合法的自然运行取状态，供体同样来自合法图。对预先抽出的同一自由节点做三臂比较。原样续算提供基准，另两臂分别换入读作另一合法色、或冲突色的整槽状态。只有两种供体均存在，该图才进入配对分母。`paired-swap` 则在普通训练注错规则下比较原样续算和语义错误。两个指标的覆盖条件不同。指定第二份权重时，`common` 要求两模型在同图、同轮、同节点读出相同旧值，且存在同一供体图、同一槽位、同一新值。各模型始终使用自身向量。覆盖为零时没有该组的恢复轨迹。
+
+训练可选 `--cross-slot-pool`（同批异图任意自由槽）、`--require-clean-donor`、`--error-mode`（仅最短路）、`--swap-mode same_readout_swap|gaussian_noise`。高斯扰动使用连续槽的范数设定尺度，剂量另记实际改变读出的次数。模型默认每轮一层、宽 64，可用 `--layers`、`--width` 改变。不同层数会改变单轮邻域范围。
+
 ## 怎么读逐轮结果
 
 | 任务 | 主要口径 |
@@ -59,3 +71,5 @@ python -m unittest discover -s PLAN-012 -p "test_*.py" -v
 `completion.clean` 按整图跟踪从第 1 轮到推理预算末轮的读出。最短路须全图达到最终距离，着色须满足全部约束。`by_graph` 按批次及批内采样顺序记录每图首次解出和此后首次失效的轮次，未观察到记为 `null`。`first_solved_counts` 依次给出第 1 至末轮首次解出的图数，`never_solved_rate` 的分母是全部图。`loss_rate_after_solving` 的分母是首次解出后至少还能观察一轮的图数（`observed_after_first_solve`），分子是其中后来曾失效的图数，重新解出的图也计入一次失效。空分母记为 `null`。`--probe swap` 另给同题同顺序的 `completion.swapped`，统计每轮写入后的读出，替换发生在两次读出之间。
 
 图着色的 `--probe local-color` 单独考察从合法半成品续算。它在同一底图上构造三个起点：完好的合法着色、把一个自由节点改成与邻居冲突的颜色、在可行时把同一节点改成另一个合法颜色。对可配对实例优先选择两种替换都能构造的节点。只存在造错机会的图仍纳入冲突诊断。`eligible_graphs` 是各分支分母，`paired_*` 是三分支同一子集上的计数。按轮报告局部是否合法、是否保留该颜色及全图有多少顶点被改写。即使使用连续通道，探针的起点也是明确给定并重新嵌入的符号着色，干净主评估则从公开线索和 UNKNOWN 自由运行。
+
+最短路的 `graph_solved_rate` 每轮对照整图最终距离。每个非源节点按最终标签是否在训练图理论界内、在实际训练监督中是否至少出现 `--min-frequency` 次分别分组；整图只有在全部自由节点满足该条件时才进入对应组。旧 checkpoint 缺少频次时，输出训练直方图为 `null`。带替换的评估在 `regional_errors` 中按距干预边界的轮数记录受损点、一跳自由邻居和其余自由点相对干净轨迹的新增错误及消失错误。降低测试 `--edge-max` 会改变边权分布；原训练距离界和模型嵌入仍取自 checkpoint。

@@ -11,33 +11,23 @@ class ModelConfig:
     width: int = 64
     heads: int = 4
     continuous_gradient: str = "full"
+    layers: int = 1
 
     def validate(self):
-        if self.width < 1 or self.heads < 1 or self.width % self.heads:
+        if min(self.width, self.heads, self.layers) < 1 or self.width % self.heads:
             raise ValueError("width and heads must be positive, with width divisible by heads.")
         if self.continuous_gradient not in ("full", "detach"):
             raise ValueError("continuous_gradient must be full or detach.")
 
 
-class GraphLoop(nn.Module):
-    """Each node attends to itself and all adjacent nodes, synchronously once per round."""
-    def __init__(self, task, cfg: ModelConfig):
-        super().__init__()
-        cfg.validate()
-        d = cfg.width
-        self.gradient = cfg.continuous_gradient
-        input_symbols = task.vocab + 1 if task.kind == "coloring" else task.vocab
-        self.value = nn.Embedding(input_symbols, d)
-        self.fixed_role = nn.Embedding(2, d)
-        self.priority = nn.Linear(1, d, bias=False)
-        self.edge = nn.Embedding(task.edge_max + 1, d)
+class NeighborhoodBlock(nn.Module):
+    def init_block(self, d, heads):
         self.norm = nn.LayerNorm(d)
-        self.attention = nn.MultiheadAttention(d, cfg.heads, batch_first=True)
+        self.attention = nn.MultiheadAttention(d, heads, batch_first=True)
         self.ffn = nn.Sequential(nn.LayerNorm(d), nn.Linear(d, 4 * d), nn.GELU(), nn.Linear(4 * d, d))
         self.out_norm = nn.LayerNorm(d)
-        self.readout = nn.Linear(d, task.vocab)
 
-    def step(self, graph, x, edge, padding):
+    def local_update(self, graph, x, edge, padding):
         b, n, d = x.shape
         node = self.norm(x)
         messages = graph.gather(node) + edge
@@ -46,6 +36,32 @@ class GraphLoop(nn.Module):
         update, _ = self.attention(query, keys, keys, key_padding_mask=padding, need_weights=False)
         state = x + update.reshape(b, n, d)
         return self.out_norm(state + self.ffn(state))
+
+
+class GraphLoop(NeighborhoodBlock):
+    """One neighborhood exchange per layer; the same stack is reused each round."""
+    def __init__(self, task, cfg: ModelConfig):
+        super().__init__()
+        cfg.validate()
+        d = cfg.width
+        self.gradient = cfg.continuous_gradient
+        self.value = nn.Embedding(task.vocab + int(task.kind == "coloring"), d)
+        self.fixed_role = nn.Embedding(2, d)
+        self.priority = nn.Linear(1, d, bias=False)
+        self.edge = nn.Embedding(task.edge_max + 1, d)
+        self.init_block(d, cfg.heads)  # original first-layer state_dict names
+        self.readout = nn.Linear(d, task.vocab)
+        self.extra_layers = nn.ModuleList()
+        for _ in range(1, cfg.layers):
+            block = NeighborhoodBlock()
+            block.init_block(d, cfg.heads)
+            self.extra_layers.append(block)
+
+    def step(self, graph, x, edge, padding):
+        x = self.local_update(graph, x, edge, padding)
+        for block in self.extra_layers:
+            x = block.local_update(graph, x, edge, padding)
+        return x
 
     def forward(self, graph: Graph, rounds, channel, intervention=None, start=None):
         if channel not in ("discrete", "continuous") or rounds < 1:
@@ -75,5 +91,9 @@ class GraphLoop(nn.Module):
                 carry = write.detach() if self.gradient == "detach" else write
                 if swap is not None:
                     carry = swap.replace(carry)
+            if inject and hasattr(intervention, "observe"):
+                with torch.no_grad():
+                    after = graph.decode(self.readout(carry)) if channel == "continuous" else swap.replace(ids)
+                    intervention.observe(ids, after)
             carry = torch.where(graph.fixed[..., None], initial, carry)
         return torch.stack(outputs)

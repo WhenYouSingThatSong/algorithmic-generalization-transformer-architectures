@@ -63,9 +63,11 @@ class BeyondLoop(nn.Module):
         if self.mode == "dr":
             self.readout.weight = self.embedding.weight
 
-    def forward(self, tokens, lengths, rounds=None):
+    def forward(self, tokens, lengths, rounds=None, *, intervention=None, return_states=False):
         if rounds is not None and rounds < 1:
             raise ValueError("rounds must be positive")
+        if intervention is not None and self.mode != "mr":
+            raise ValueError("State substitution is implemented for MR only.")
         rows = torch.arange(tokens.size(0), device=tokens.device)
         sequence = F.pad(tokens, (0, 1), value=self.pad)
         allowed = None
@@ -83,6 +85,8 @@ class BeyondLoop(nn.Module):
             state = self.embedding(sequence)
             passes = rounds
 
+        snapshots = []
+        active_rounds = lengths if rounds is None else torch.full_like(lengths, rounds)
         for t in range(passes):
             update = state + embedded if self.mode == "mr" else state
             for block in self.blocks:
@@ -93,5 +97,10 @@ class BeyondLoop(nn.Module):
                 if rounds is None:
                     update = torch.where((lengths > t)[:, None, None], update, state)
             state = update
+            if return_states:
+                snapshots.append(state)  # natural write, before the optional exchange
+            if intervention is not None and t + 1 == intervention.after_round:
+                state = intervention.apply(state, active_rounds, self.readout)
         answer = state[rows, lengths] if self.mode == "mr" else self.final_norm(state[:, -1])
-        return self.readout(answer)
+        logits = self.readout(answer)
+        return (logits, torch.stack(snapshots)) if return_states else logits

@@ -1,5 +1,6 @@
-"""Train a clean baseline or evaluate a checkpoint on new sequence lengths."""
+"""Train a loop, evaluate clean length generalization, or probe MR state exchange."""
 import argparse
+from collections import Counter, defaultdict
 from dataclasses import asdict
 import json
 import math
@@ -15,6 +16,8 @@ if __package__ in (None, ""):
 from beyond_tasks import PRESETS, make_world
 from beyond_tasks.model import BeyondLoop, ModelConfig
 from beyond_tasks.tasks import World
+from beyond_tasks.intervention import MRExchange, candidate_pairs
+from beyond_tasks.probe import probe
 
 
 def positive(text):
@@ -25,25 +28,62 @@ def positive(text):
 
 
 @torch.no_grad()
-def score(model, world, length, budgets, batches, batch_size, rng, device):
+def score(model, world, length, budgets, batches, batch_size, rng, device, *, trajectory=False):
     """Every budget is evaluated on exactly the same queries."""
     model.eval()
     correct = [0] * len(budgets)
+    paths = [Counter() for _ in budgets]
     lengths = torch.full((batch_size,), length, dtype=torch.long)
     device_lengths = lengths.to(device)
     for _ in range(batches):
         batch = world.sample(lengths, rng)
         tokens, answers = batch.tokens.to(device), batch.answers.to(device)
         for i, rounds in enumerate(budgets):
-            logits = model(tokens, device_lengths, rounds)
+            if trajectory:
+                logits, states = model(tokens, device_lengths, rounds, return_states=True)
+                if model.mode == "mr":
+                    writes = states[:, torch.arange(batch_size, device=device), device_lengths]
+                else:
+                    writes = model.final_norm(states[:, :, -1])
+                matches = model.readout(writes).argmax(-1) == answers
+                solved = torch.zeros_like(answers, dtype=torch.bool)
+                lost = torch.zeros_like(solved)
+                for k, now in enumerate(matches, 1):
+                    paths[i]["correct", k] += int(now.sum())
+                    paths[i]["first", k] += int((now & ~solved).sum())
+                    lost |= solved & ~now
+                    solved |= now
+                paths[i]["lost"] += int(lost.sum())
+                paths[i]["solved"] += int(solved.sum())
+            else:
+                logits = model(tokens, device_lengths, rounds)
             correct[i] += int((logits.argmax(-1) == answers).sum())
     total = batches * batch_size
-    return [{"length": length, "hops": length - 1, "rounds": length if r is None else r,
+    output = [{"length": length, "hops": length - 1, "rounds": length if r is None else r,
              "correct": hits, "examples": total, "accuracy": hits / total}
             for r, hits in zip(budgets, correct)]
+    if trajectory:
+        for row, path in zip(output, paths):
+            t = row["rounds"]
+            observed_after = path["solved"] - path["first", t]
+            row["trajectory"] = [dict(round=k, correct=path["correct", k], accuracy=path["correct", k]/total,
+                                      first_solved=path["first", k]) for k in range(1, t+1)]
+            row.update(never_solved=total-path["solved"], observed_after_first_solve=observed_after,
+                       lost_after_solving=path["lost"],
+                       loss_rate_after_solving=path["lost"]/observed_after if observed_after else None)
+    return output
 
 
 def train(args):
+    dirty = args.training == "self_correction"
+    if dirty and (args.mode != "mr" or args.batch_size < 2):
+        raise ValueError("Self-correction requires MR and batch size >= 2.")
+    if not 0 <= args.swap_probability <= 1 or not math.isfinite(args.noise_scale) or args.noise_scale < 0:
+        raise ValueError("Invalid intervention probability or noise scale.")
+    if dirty and (args.prefix_step + 1 >= args.max_length or (args.after_round or 1) >= args.max_length):
+        raise ValueError("The final training length leaves no eligible prefix, suffix or boundary.")
+    if dirty and args.position is not None and not 0 <= args.position < args.max_length:
+        raise ValueError("The selected prefix position is outside all training inputs.")
     if not 2 <= args.start_length <= args.max_length:
         raise ValueError("Require 2 <= start-length <= max-length")
     if not math.isfinite(args.lr) or args.lr <= 0 or not 0 < args.threshold <= 1:
@@ -54,6 +94,11 @@ def train(args):
     data = torch.Generator().manual_seed(args.seed)
     schedule = torch.Generator().manual_seed(args.seed + 1)
     validation = torch.Generator().manual_seed(args.seed + 2)
+    noise = torch.Generator().manual_seed(args.seed + 3)
+    dose, pair_counts = Counter(), Counter()
+    dose_by_round = defaultdict(Counter)
+    dose_by_training_window = defaultdict(Counter)
+    max_grad_norm = 0.
     world = make_world(args.task, args.world_seed)
     cfg = ModelConfig(args.mode, args.width, args.heads, args.layers)
     model = BeyondLoop(world.symbols, cfg).to(args.device)
@@ -69,11 +114,35 @@ def train(args):
         if cfg.mode == "dr":
             rounds = int(torch.poisson(torch.tensor(4.0), generator=schedule).clamp(2, 8))
         optimizer.zero_grad(set_to_none=True)
-        logits = model(batch.tokens.to(args.device), lengths.to(args.device), rounds)
+        event = None
+        if dirty:
+            last = int(lengths.max()) - 1
+            boundary = args.after_round
+            if boundary is None:
+                if args.timing == "random":
+                    boundary = int(torch.randint(1, last + 1, (), generator=noise))
+                else:
+                    boundary = last if args.timing == "late" else (last + 1) // 2
+            candidates, counts = candidate_pairs(world, batch, args.prefix_step,
+                                                  same_state=args.swap_mode == "same_state_swap")
+            pair_counts.update(counts)
+            event = MRExchange(batch, args.prefix_step, args.site, boundary, candidates, args.swap_probability,
+                               noise, mode=args.swap_mode, require_decoded=args.require_decoded,
+                               noise_scale=args.noise_scale, position=args.position)
+        logits = model(batch.tokens.to(args.device), lengths.to(args.device), rounds, intervention=event)
+        if event is not None:
+            dose.update(event.counts)
+            dose_by_round[boundary].update(event.counts)
+            dose_by_training_window[(step - 1) // 100 * 100 + 1].update(event.counts)
         loss = F.cross_entropy(logits, batch.answers.to(args.device))
         if not torch.isfinite(loss):
             raise FloatingPointError(f"Nonfinite loss at step {step}")
         loss.backward()
+        grads = [p.grad.detach().norm() for p in model.parameters() if p.grad is not None]
+        grad_norm = float(torch.stack(grads).norm())
+        if not math.isfinite(grad_norm):
+            raise FloatingPointError(f"Nonfinite gradient at step {step}")
+        max_grad_norm = max(max_grad_norm, grad_norm)
         optimizer.step()
         if cap < args.max_length and step < args.steps:
             if cfg.mode == "mr" and step % args.curriculum_every == 0:
@@ -84,7 +153,12 @@ def train(args):
                     cap += 1
 
     settings = {k: v for k, v in vars(args).items() if k not in ("command", "output")}
-    summary = {"last_loss": loss.item(), "curriculum_cap": cap, "max_length_seen": longest_seen}
+    summary = dict(last_loss=loss.item(), curriculum_cap=cap, max_length_seen=longest_seen, steps=args.steps,
+                   last_grad_norm=grad_norm, max_grad_norm=max_grad_norm, interventions=dict(dose),
+                   avg_remaining_rounds=dose["remaining_rounds_sum"]/dose["applied"] if dose["applied"] else None,
+                   by_round={k: dict(v) for k, v in dose_by_round.items()},
+                   by_training_window={k: dict(v) for k, v in dose_by_training_window.items()},
+                   candidate_pairs=dict(pair_counts))
     checkpoint = {"task": args.task, "world": asdict(world), "config": asdict(cfg),
                   "model": model.state_dict(), "settings": settings, "summary": summary}
     args.output.mkdir(parents=True, exist_ok=False)
@@ -95,19 +169,23 @@ def train(args):
 
 
 def evaluate(args):
-    if min(args.lengths) < 2:
+    if args.command == "eval" and min(args.lengths) < 2:
         raise ValueError("Real input length includes the initial state and at least one operation.")
     saved = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
     cfg = ModelConfig(**saved["config"])
     world = World(**saved["world"])
     model = BeyondLoop(world.symbols, cfg).to(args.device)
     model.load_state_dict(saved["model"])
+    if args.command == "probe":
+        return dict(task=saved["task"], **probe(model, world, args, saved["summary"]["max_length_seen"], args.device,
+                    training_requires_decoded=saved["settings"].get("require_decoded", True)))
     budgets = args.rounds or ([None] if cfg.mode == "mr" else [8])
     results = []
     base_seed = {"dev": 31000019, "test": 41000029}[args.split]
     for length in args.lengths:
         rng = torch.Generator().manual_seed(base_seed + length)
-        results.extend(score(model, world, length, budgets, args.batches, args.batch_size, rng, args.device))
+        results.extend(score(model, world, length, budgets, args.batches, args.batch_size, rng, args.device,
+                             trajectory=args.trajectory))
     return {"task": saved["task"], "model": cfg.mode, "world_seed": saved["settings"]["world_seed"],
             "train_max_length_seen": saved["summary"]["max_length_seen"], "split": args.split,
             "split_seed": base_seed, "batch_size": args.batch_size, "results": results}
@@ -120,6 +198,17 @@ def main():
     fit = commands.add_parser("train")
     fit.add_argument("--task", required=True, choices=PRESETS)
     fit.add_argument("--mode", choices=("mr", "dr"), default="mr")
+    fit.add_argument("--training", choices=("normal", "self_correction"), default="normal")
+    fit.add_argument("--swap-probability", type=float, default=.25)
+    fit.add_argument("--site", choices=("eq", "prefix_pos", "prefix_slice"), default="prefix_pos")
+    fit.add_argument("--prefix-step", type=positive, default=1)
+    fit.add_argument("--position", type=int, help="Prefix token index, independently of the reference step.")
+    fit.add_argument("--after-round", type=positive)
+    fit.add_argument("--timing", choices=("random", "mid", "late"), default="random")
+    fit.add_argument("--swap-mode", choices=("semantic_swap", "same_state_swap", "gaussian_noise"), default="semantic_swap")
+    fit.add_argument("--noise-scale", type=float, default=1.)
+    fit.add_argument("--require-decoded", action=argparse.BooleanOptionalAction, default=True,
+                     help="Require both native readouts to match their reference prefix. Disable for oracle-only pairing.")
     fit.add_argument("--output", type=Path, required=True, help="New checkpoint directory")
     fit.add_argument("--width", type=positive, default=256)
     fit.add_argument("--heads", type=positive, default=2)
@@ -139,8 +228,21 @@ def main():
     test.add_argument("--lengths", nargs="+", type=positive, required=True)
     test.add_argument("--rounds", nargs="+", type=positive, help="Fixed budgets. Defaults: MR=n, DR=8.")
     test.add_argument("--batches", type=positive, default=8)
+    test.add_argument("--trajectory", action="store_true", help="Record clean per-round endpoint accuracy and relapse.")
     test.add_argument("--split", choices=("dev", "test"), default="dev")
-    for cmd in (fit, test):
+    diagnostic = commands.add_parser("probe", help="Three-endpoint exchange and natural donor availability")
+    diagnostic.add_argument("checkpoint", type=Path)
+    diagnostic.add_argument("--length", type=positive, required=True)
+    diagnostic.add_argument("--prefix-step", type=positive, default=1)
+    diagnostic.add_argument("--sites", nargs="+", choices=("eq", "prefix_pos", "prefix_slice"), default=["eq", "prefix_pos"])
+    diagnostic.add_argument("--positions", type=int, nargs="+", help="Prefix token indices; defaults to prefix-step.")
+    diagnostic.add_argument("--rounds", type=positive)
+    diagnostic.add_argument("--after-round", type=positive, nargs="+")
+    diagnostic.add_argument("--pool-cap", type=positive)
+    diagnostic.add_argument("--require-decoded", action="store_true")
+    diagnostic.add_argument("--split", choices=("dev", "test"), default="dev")
+    diagnostic.add_argument("--batches", type=positive, default=8)
+    for cmd in (fit, test, diagnostic):
         cmd.add_argument("--batch-size", type=positive, default=32)
         cmd.add_argument("--device", default="cpu")
     args = parser.parse_args()
