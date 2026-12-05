@@ -79,6 +79,8 @@ class WeightedPath:
         previous_truth = graph.initial if t == 0 else instance.trace[t - 1]
         truth = instance.trace[t]
         free = ~graph.fixed
+        finite = free & (truth != self.infinity)
+        infinite = free & (truth == self.infinity)
         changed = (truth != previous_truth) & free
         previous_ok = prev == previous_truth
         usable = previous_ok & (graph.gather(previous_ok) | (graph.weights == 0)).all(-1)
@@ -86,6 +88,8 @@ class WeightedPath:
         correct = ids == truth
         threatened = free & (self.relax(graph, prev) != truth)
         return dict(nodes=free.sum().item(), correct=(correct & free).sum().item(),
+                    finite_nodes=finite.sum().item(), finite_correct=(correct & finite).sum().item(),
+                    infinity_nodes=infinite.sum().item(), infinity_correct=(correct & infinite).sum().item(),
                     final_distance_correct=(ids.eq(instance.solution) & free).sum().item(),
                     oracle_at_final_distance=(truth.eq(instance.solution) & free).sum().item(),
                     updates=changed.sum().item(), updates_correct=(changed & correct).sum().item(),
@@ -96,6 +100,8 @@ class WeightedPath:
 
     def scores(self, c):
         return dict(step_accuracy=ratio(c["correct"], c["nodes"]),
+                    finite_step_accuracy=ratio(c["finite_correct"], c["finite_nodes"]),
+                    infinity_step_accuracy=ratio(c["infinity_correct"], c["infinity_nodes"]),
                     final_distance_accuracy=ratio(c["final_distance_correct"], c["nodes"]),
                     oracle_final_distance_fraction=ratio(c["oracle_at_final_distance"], c["nodes"]),
                     update_accuracy=ratio(c["updates_correct"], c["updates"]),

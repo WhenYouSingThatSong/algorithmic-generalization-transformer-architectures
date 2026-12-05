@@ -1,6 +1,7 @@
 import heapq
 import unittest
 from dataclasses import replace
+from unittest.mock import patch
 
 import torch
 from torch.nn import functional as F
@@ -60,7 +61,13 @@ class TaskTests(unittest.TestCase):
                                                [0, 3, 1, 2], [0, 3, 1, 2]])
         torch.testing.assert_close(task.oracle(g, 1)[0], final)
         problem = Instance(g, final, trace)
+        first = task.round_counts(problem, 0, g.initial, g.initial)
+        self.assertEqual((first["finite_nodes"], first["finite_correct"]), (2, 0))
+        self.assertEqual((first["infinity_nodes"], first["infinity_correct"]), (1, 1))
+        self.assertEqual(task.scores(first)["step_accuracy"], 1 / 3)
         clean = task.round_counts(problem, 2, trace[2], trace[1])
+        self.assertEqual(task.scores(clean)["finite_step_accuracy"], 1)
+        self.assertIsNone(task.scores(clean)["infinity_step_accuracy"])
         self.assertEqual((clean["updates"], clean["ready_updates"], clean["threatened"]), (1, 1, 0))
         damaged = trace[1].clone()
         damaged[0, 3] = task.infinity
@@ -147,12 +154,57 @@ class TaskTests(unittest.TestCase):
                 for training in ("normal", "self_correction"):
                     model, stats = train(cfg, channel, training, "cpu")
                     self.assertTrue(0 <= stats["last_batch_loss"] < 100)
+                    self.assertGreater(stats["last_grad_norm"], 0)
+                    self.assertEqual(stats["max_grad_norm"], stats["last_grad_norm"])
                     report = evaluate(model, cfg, channel, larger, 4, 1, "dev", "cpu", swapped=True)
                     self.assertEqual(len(report["clean"]), 4)
                     self.assertEqual(len(report["swapped"]), 4)
+                    self.assertEqual(set(report["completion"]), {"clean", "swapped"})
                     clone = GraphLoop(task, cfg.model)
                     clone.load_state_dict(model.state_dict())
                     self.assertEqual(evaluate(clone, cfg, channel, larger, 4, 1, "dev", "cpu", swapped=True), report)
+
+    def test_whole_graph_completion_loss_and_recovery(self):
+        # Columns are graphs; the third graph first succeeds at the last observation.
+        success = torch.tensor([[1, 0, 0, 0, 1], [0, 1, 0, 0, 1],
+                                [1, 1, 0, 0, 1], [1, 0, 1, 0, 1]], dtype=torch.bool)
+        for task, size in ((WeightedPath(), 3), (Coloring(clue_fraction=0), 6)):
+            cfg = Config(task, ModelConfig(8, 2), size, 4, batch_size=5)
+            instance = task.sample(size, 4, 5, cpu(21))
+            if isinstance(task, Coloring):
+                good = (instance.solution + 1) % task.colors  # different valid coloring
+                bad = torch.zeros_like(good)
+            else:
+                good, bad = instance.solution, instance.graph.initial
+            ids = torch.where(success.unsqueeze(-1), good, bad)
+
+            class Scripted(torch.nn.Module):
+                def forward(self, graph, rounds, channel, event):
+                    return F.one_hot(ids[:rounds], task.vocab).float()
+
+            with patch.object(type(task), "sample", return_value=instance):
+                summary = evaluate(Scripted(), cfg, "continuous", size, 4, 2, "id", "cpu")["completion"]["clean"]
+                one = evaluate(Scripted(), cfg, "continuous", size, 1, 1, "id", "cpu")["completion"]["clean"]
+            expected = [(1, 2), (2, 4), (4, None), (None, None), (1, None)] * 2
+            self.assertEqual([(g["first_solved_round"], g["first_lost_round"]) for g in summary["by_graph"]], expected)
+            self.assertEqual(summary["first_solved_counts"], [4, 2, 0, 2])
+            self.assertEqual(summary["never_solved_rate"], 0.2)
+            self.assertEqual(summary["observed_after_first_solve"], 6)
+            self.assertEqual(summary["loss_rate_after_solving"], 2 / 3)
+            self.assertIsNone(one["loss_rate_after_solving"])
+
+    def test_nonfinite_gradient_stops_before_optimizer_step(self):
+        cfg = Config(WeightedPath(), ModelConfig(8, 2), 2, 2, steps=1, batch_size=2)
+        original_loss = WeightedPath.loss
+
+        def with_nan_gradient(task, logits, instance):
+            logits.register_hook(lambda grad: torch.full_like(grad, float("nan")))
+            return original_loss(task, logits, instance)
+
+        with patch.object(WeightedPath, "loss", with_nan_gradient), patch.object(torch.optim.AdamW, "step") as step:
+            with self.assertRaisesRegex(FloatingPointError, "Nonfinite gradient norm at step 1"):
+                train(cfg, "continuous", "normal", "cpu")
+            step.assert_not_called()
 
     def test_one_graph_clean_eval_and_donor_requirement(self):
         cfg = Config(WeightedPath(), ModelConfig(8, 2), 3, 3, batch_size=1)

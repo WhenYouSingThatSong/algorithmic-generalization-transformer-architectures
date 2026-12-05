@@ -16,6 +16,23 @@ def generator(device, seed):
     return torch.Generator(device=device).manual_seed(seed)
 
 
+def completion_summary(first_rounds, budget):
+    """Round numbers start at one. Zero internally means unobserved within budget."""
+    first_counts = Counter(first for first, _ in first_rounds)
+    total = len(first_rounds)
+    observed_after = total - first_counts[0] - first_counts[budget]
+    lost = sum(lost_round > 0 for _, lost_round in first_rounds)
+    return {
+        "graphs": total,
+        "first_solved_counts": [first_counts[t] for t in range(1, budget + 1)],
+        "never_solved": first_counts[0], "never_solved_rate": ratio(first_counts[0], total),
+        "observed_after_first_solve": observed_after, "lost_after_solving": lost,
+        "loss_rate_after_solving": ratio(lost, observed_after),
+        "by_graph": [{"first_solved_round": first or None, "first_lost_round": lost_round or None}
+                     for first, lost_round in first_rounds],
+    }
+
+
 @torch.no_grad()
 def evaluate(model, cfg, channel, size, rounds, batches, split, device, swapped=False):
     if rounds < 1 or batches < 1 or (swapped and rounds < 2):
@@ -27,6 +44,7 @@ def evaluate(model, cfg, channel, size, rounds, batches, split, device, swapped=
     model.eval()
     names = ("clean", "swapped") if swapped else ("clean",)
     records = {name: [Counter() for _ in range(rounds)] for name in names}
+    first_rounds = {name: [] for name in names}
     events = Counter()
     for _ in range(batches):
         instance = task.sample(size, rounds, cfg.batch_size, data)
@@ -38,20 +56,31 @@ def evaluate(model, cfg, channel, size, rounds, batches, split, device, swapped=
             ids = graph.decode(logits)
             prev = graph.initial
             seen_error = torch.zeros(prev.size(0), dtype=torch.bool, device=device)
+            first_solved = prev.new_zeros(prev.size(0))
+            first_lost = torch.zeros_like(first_solved)
             if instance.trace is not None:
                 above_id_bound = (~graph.fixed) & (instance.solution > task.distance_bound(cfg.size))
             for t in range(rounds):
-                records[name][t].update(task.round_counts(instance, t, ids[t], prev))
                 if instance.trace is not None:
+                    counts = task.round_counts(instance, t, ids[t], prev)
+                    solved = ids[t].eq(instance.solution).all(-1)
                     off_trace = (ids[t] != instance.trace[t]).any(-1)
                     records[name][t].update(first_readout_error_graphs=(off_trace & ~seen_error).sum().item(),
                                             graphs_seen=off_trace.numel(),
                                             final_distance_above_id_bound=above_id_bound.sum().item(),
                                             correct_above_id_bound=(ids[t].eq(instance.solution) & above_id_bound).sum().item())
                     seen_error |= off_trace
+                else:
+                    conflicts = task.conflicts(graph, ids[t])
+                    counts = task.round_counts(instance, t, ids[t], prev, node_conflicts=conflicts)
+                    solved = conflicts.eq(0).all(-1)
+                records[name][t].update(counts)
+                first_lost.masked_fill_((first_solved > 0) & ~solved & (first_lost == 0), t + 1)
+                first_solved.masked_fill_(solved & (first_solved == 0), t + 1)
                 prev = ids[t]
                 if event is not None and t + 1 == event.after_round:
                     prev = event.swap.replace(prev)
+            first_rounds[name].extend(torch.stack((first_solved, first_lost), dim=1).tolist())
             if event is not None:
                 swap = event.swap
                 applied = swap.applied
@@ -64,9 +93,13 @@ def evaluate(model, cfg, channel, size, rounds, batches, split, device, swapped=
                     events[label + "_correct_at_applied"] += (okay & applied).sum().item()
     report = {"size": size, "rounds": rounds, "split": split, "data_seed": SPLIT_SEEDS[split],
               "batches": batches, "batch_size": cfg.batch_size, "task_parameters": asdict(task)}
+    if not isinstance(task, Coloring):
+        report["training_grid_side"] = cfg.size
+        report["training_distance_bound"] = task.distance_bound(cfg.size)
     for name in names:
         report[name] = [{"round": t, **counts, **task.scores(counts)}
                         for t, counts in enumerate(records[name], 1)]
+    report["completion"] = {name: completion_summary(first_rounds[name], rounds) for name in names}
     if swapped:
         report["interventions"] = dict(events)
     return report

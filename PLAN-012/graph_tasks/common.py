@@ -10,7 +10,7 @@ class Graph:
     weights: Tensor
     initial: Tensor    # initial node symbols
     fixed: Tensor      # immutable sources or color clues
-    priority: Tensor   # independent symmetry-breaking scalar at each node
+    priority: Tensor   # random per-node priority for coloring, zero for paths
 
     def gather(self, x: Tensor) -> Tensor:
         rows = torch.arange(x.size(0), device=x.device)[:, None, None]

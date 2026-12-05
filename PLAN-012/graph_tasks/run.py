@@ -3,6 +3,7 @@ import argparse
 from collections import Counter
 from dataclasses import replace
 import json
+import math
 from pathlib import Path
 import sys
 
@@ -29,6 +30,7 @@ def train(cfg, channel, regime, device):
     model = GraphLoop(cfg.task, cfg.model).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=cfg.learning_rate)
     events = Counter()
+    max_grad_norm = 0.0
     for step in range(cfg.steps):
         instance = cfg.task.sample(cfg.size, cfg.rounds, cfg.batch_size, graph_rng)
         event = (Intervention(cfg.task, instance, cfg.rounds, cfg.swap_probability, swap_rng, cfg.swap_after_round)
@@ -39,10 +41,19 @@ def train(cfg, channel, regime, device):
         if not torch.isfinite(loss):
             raise FloatingPointError(f"Nonfinite loss at step {step + 1}")
         loss.backward()
+        norms = [torch.linalg.vector_norm(p.grad.detach()) for p in model.parameters() if p.grad is not None]
+        grad_norm = torch.linalg.vector_norm(torch.stack(norms)).item()
+        if not math.isfinite(grad_norm):
+            raise FloatingPointError(f"Nonfinite gradient norm at step {step + 1}")
+        max_grad_norm = max(max_grad_norm, grad_norm)
         optimizer.step()
         if event is not None:
             events.update(requested=event.swap.requested.sum().item(), applied=event.swap.applied.sum().item())
-    return model, {"steps": cfg.steps, "last_batch_loss": loss.item(), "interventions": dict(events)}
+    runtime = {"torch_version": str(torch.__version__), "device": str(next(model.parameters()).device),
+               "cpu_threads": torch.get_num_threads(),
+               "deterministic_algorithms": torch.are_deterministic_algorithms_enabled()}
+    return model, {"steps": cfg.steps, "last_batch_loss": loss.item(), "last_grad_norm": grad_norm,
+                   "max_grad_norm": max_grad_norm, "interventions": dict(events), "runtime": runtime}
 
 
 def main():
@@ -63,6 +74,7 @@ def main():
     test.add_argument("--batches", type=int)
     test.add_argument("--probe", choices=("clean", "swap", "local-color"), default="clean")
     test.add_argument("--edge-probability", type=float, help="Change graph-coloring test density.")
+    test.add_argument("--clue-fraction", type=float, help="Change the fraction of fixed coloring clues at evaluation.")
     for p in (fit, test):
         p.add_argument("--size", type=int, help="Grid side (path) or vertex count (coloring).")
         p.add_argument("--rounds", type=int)
@@ -93,10 +105,12 @@ def main():
             if args.batch_size < 1:
                 parser.error("--batch-size must be positive.")
             cfg = replace(cfg, batch_size=args.batch_size)
-        if args.edge_probability is not None:
+        coloring_overrides = {k: getattr(args, k) for k in ("edge_probability", "clue_fraction")
+                              if getattr(args, k) is not None}
+        if coloring_overrides:
             if not isinstance(cfg.task, Coloring):
-                parser.error("--edge-probability applies only to coloring.")
-            cfg = replace(cfg, task=replace(cfg.task, edge_probability=args.edge_probability))
+                parser.error("--edge-probability and --clue-fraction apply only to coloring.")
+            cfg = replace(cfg, task=replace(cfg.task, **coloring_overrides))
         size = cfg.size if args.size is None else args.size
         rounds = cfg.rounds if args.rounds is None else args.rounds
         batches = cfg.eval_batches if args.batches is None else args.batches

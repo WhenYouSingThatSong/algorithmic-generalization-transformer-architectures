@@ -78,9 +78,9 @@ class Coloring:
         old = ids[rows, slots, None]
         return ~used.gather(1, old) & used.gather(1, options)
 
-    def round_counts(self, instance, t, ids, prev):
+    def round_counts(self, instance, t, ids, prev, *, node_conflicts=None):
         g = instance.graph
-        nconf = self.conflicts(g, ids)
+        nconf = self.conflicts(g, ids) if node_conflicts is None else node_conflicts
         return dict(edges=int(g.weights.sum().item()) // 2, conflicts=int(nconf.sum().item()) // 2,
                     nodes=ids.numel(), conflicted_nodes=(nconf > 0).sum().item(),
                     graphs=ids.size(0), legal_graphs=(nconf == 0).all(-1).sum().item())

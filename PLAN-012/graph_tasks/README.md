@@ -1,6 +1,6 @@
 # 带权单源最短路与图着色
 
-这两项 PLAN-012 候选任务有独立的训练与评估入口。每份 checkpoint 可以在固定权重下单独改变图规模、推理轮数，图着色还可改变边密度。默认评估在干净图上自由运行。
+这两项 PLAN-012 候选任务有独立的训练与评估入口。每份 checkpoint 可以在固定权重下单独改变图规模、推理轮数，图着色还可改变边密度与线索比例。默认评估在干净图上自由运行。
 
 ## 运行
 
@@ -11,12 +11,14 @@ python PLAN-012/graph_tasks/run.py train --task path --steps 3 --output PLAN-012
 python PLAN-012/graph_tasks/run.py eval PLAN-012/graph_tasks/runs/path-demo/model.pt --size 6 --rounds 12 --split dev
 
 python PLAN-012/graph_tasks/run.py train --task coloring --channel discrete --training self_correction --steps 3 --output PLAN-012/graph_tasks/runs/color-demo
-python PLAN-012/graph_tasks/run.py eval PLAN-012/graph_tasks/runs/color-demo/model.pt --size 16 --rounds 8 --split dev
+python PLAN-012/graph_tasks/run.py eval PLAN-012/graph_tasks/runs/color-demo/model.pt --size 10 --rounds 8 --clue-fraction 0.1 --split dev
 python PLAN-012/graph_tasks/run.py eval PLAN-012/graph_tasks/runs/color-demo/model.pt --size 16 --rounds 2 --probe local-color
 python -m unittest discover -s PLAN-012 -p "test_*.py" -v
 ```
 
-`--channel discrete|continuous` 与 `--training normal|self_correction` 选定一格。默认连续、普通训练。两份可复制的完整配置为 [path.yaml](configs/path.yaml) 和 [coloring.yaml](configs/coloring.yaml)。用 `--config PATH` 代替 `--task` 读取自定义配置。训练和评估命令都接受 `--size`、`--rounds`、`--device`。评估还接受 `--edge-probability`（仅图着色）。`--output` 需要新的目录，保存有效配置和权重到 `model.pt`，逐轮 ID 计数到 `metrics.json`。
+`--channel discrete|continuous` 与 `--training normal|self_correction` 选定一格。默认连续、普通训练。两份可复制的完整配置为 [path.yaml](configs/path.yaml) 和 [coloring.yaml](configs/coloring.yaml)。用 `--config PATH` 代替 `--task` 读取自定义配置。训练和评估命令都接受 `--size`、`--rounds`、`--device`。着色评估可覆盖 `--edge-probability` 和 `--clue-fraction`。线索比例取值为 `[0, 1)`，实际线索数为节点数乘以比例后向下取整。固定规模、边密度、split 与批量设置时，仅改变线索比例会在同一批底图上增减提示。`--output` 需要新的目录，保存配置和权重到 `model.pt`，训练摘要和 ID 评估到 `metrics.json`。
+
+训练在每次优化器更新前检查全模型梯度的 L2 范数，遇到非有限值时报告步号并停止。训练摘要记录末步 `last_grad_norm` 和全程 `max_grad_norm`。该检查仅读取梯度。`train.runtime` 记录 PyTorch 版本、设备、CPU 线程数和确定性算法开关，供核对同种子复跑的环境。
 
 训练图按种子在线生成。评估的 `id/dev/test` 是三个独立设定种子的图流，规模、难度由调用者指定；选 `test` 本身不会改变规模。相同 split、规模、生成参数和批量设置会重现同一批题，推理轮数可以独立改变。开发建议使用 `dev`，正式外推条件冻结后再使用 `test`。
 
@@ -50,8 +52,10 @@ python -m unittest discover -s PLAN-012 -p "test_*.py" -v
 
 | 任务 | 主要口径 |
 | --- | --- |
-| 最短路 | `step_accuracy` 对照本轮同步真值，`final_distance_accuracy` 对照已收敛真值。`oracle_final_distance_fraction` 给出参考算法此轮已达到最终距离的比例。`updates` 单列本应发生更新的位置，`ready_updates` 进一步要求前一轮自身及所有邻居都读对。 |
+| 最短路 | `step_accuracy` 对照本轮同步真值。`finite_step_accuracy` 与 `infinity_step_accuracy` 按本轮真值拆开非源点，两组都提供正确数和分母，空分母记为 `null`。`final_distance_accuracy` 对照最终距离，`oracle_final_distance_fraction` 给出参考算法达到最终距离的比例。`update_accuracy` 单看本应更新的位置，`update_accuracy_given_correct_inputs` 进一步要求前一轮自身及所有邻居读对。 |
 | 自然错误 | `first_readout_error_graphs` 统计第一次出现非源槽读错的图数。`threatened` 统计对模型收到的符号状态执行一次标准松弛就会偏离本轮真值的位置，并报告这些位置实际有多少读对。这些是读出轨迹诊断，不能单独给出因果归因。`final_distance_above_id_bound` 单列最终距离超过训练网格理论上界的位置。 |
-| 图着色 | 统计同色边数/总边数、冲突顶点数/总顶点数和每图平均冲突边数。整图合法比例作为补充。评价直接检查边约束，接受所有合规着色。 |
+| 图着色 | `conflict_free_graph_rate` 是当轮解出整张图的比例。冲突边率、冲突顶点率和每图平均冲突边数衡量剩余错误的范围。评价接受所有满足线索与边约束的着色。 |
+
+`completion.clean` 按整图跟踪从第 1 轮到推理预算末轮的读出。最短路须全图达到最终距离，着色须满足全部约束。`by_graph` 按批次及批内采样顺序记录每图首次解出和此后首次失效的轮次，未观察到记为 `null`。`first_solved_counts` 依次给出第 1 至末轮首次解出的图数，`never_solved_rate` 的分母是全部图。`loss_rate_after_solving` 的分母是首次解出后至少还能观察一轮的图数（`observed_after_first_solve`），分子是其中后来曾失效的图数，重新解出的图也计入一次失效。空分母记为 `null`。`--probe swap` 另给同题同顺序的 `completion.swapped`，统计每轮写入后的读出，替换发生在两次读出之间。
 
 图着色的 `--probe local-color` 单独考察从合法半成品续算。它在同一底图上构造三个起点：完好的合法着色、把一个自由节点改成与邻居冲突的颜色、在可行时把同一节点改成另一个合法颜色。对可配对实例优先选择两种替换都能构造的节点。只存在造错机会的图仍纳入冲突诊断。`eligible_graphs` 是各分支分母，`paired_*` 是三分支同一子集上的计数。按轮报告局部是否合法、是否保留该颜色及全图有多少顶点被改写。即使使用连续通道，探针的起点也是明确给定并重新嵌入的符号着色，干净主评估则从公开线索和 UNKNOWN 自由运行。

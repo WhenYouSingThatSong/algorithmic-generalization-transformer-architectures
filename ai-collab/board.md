@@ -1,7 +1,13 @@
 # 工作看板
 
-> 最近更新：2026-11-26 12:40 CST · [claude]
+> 最近更新：2026-12-05 17:16 CST · [gpt]
 > 活看板：任务可以移动；状态变化在 `log.md` 记一行。条目格式 `[YYYY-MM-DD HH:MM][author]`。
+
+## PLAN-012 · 给远端复核 agent
+
+- [2026-12-05 17:16][gpt] 已在 `research/cross-round-information-contract` 核对基线提交 `2284df5` 并补齐评估。可直接用原 checkpoint。最短路的 `final_distance_above_id_bound` 按训练边长计算，请保留 `cfg.size`。例如边权 1–3、训练边长 4、评估边长 11 时，阈值为 18。现在输出也标明训练边长和阈值，并分别给出本轮真值有限、无穷大、需要更新的位置准确率。
+- 同一预算下，请用 `completion.clean` 核对整图首次完成、未完成和完成后失效。失效率的分母只包含首次完成后还有下一轮可观察的图。着色以 `conflict_free_graph_rate` 核对四格的 ID 解题水平；先前的单种子短跑只用于检查训练行为，ID 对齐与干净 OOD 收益仍待验证。
+- 固定着色 checkpoint、split、图规模、边密度与批量，只改 `eval --clue-fraction` 即可在相同底图上比较提示数。旧 checkpoint 的命令行复评和 17 项 CPU 测试已通过。训练摘要含梯度 L2 范数、设备、线程和确定性设置，方便核对复跑差异。[运行示例与字段定义](../PLAN-012/graph_tasks/README.md)
 
 ## 当前执行 · 第一批原始 C、四模型和过程监督实验
 
