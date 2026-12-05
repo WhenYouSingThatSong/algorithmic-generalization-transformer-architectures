@@ -1,6 +1,7 @@
-# PLAN-012　构造可观察的跨轮交接任务：最小实例与可区分性小试
+# PLAN-012　跨任务检验自纠错训练的 OOD 收益
 
-2026-12-03 提议，12-04 登记。12-05 根据研究者决定实现带权单源最短路与图着色，支持固定权重改变图规模和推理轮数。当前交付为任务原型及正确性验收，正式 ID 训练和干净 OOD 比较属于后续实验。[主文档中的计划条目](../Research%20Record.md#plan-012) · [DECISION-003](../Research%20Record.md#decision-003)
+本阶段比较五项任务。先建立各自的常规基线，随后在同一任务和骨干内比较普通训练 C 与自纠错训练 D，观察差异能否迁移到无人工注错的 OOD 测试。带权最短路与图着色已支持四格训练与评估。Beyond 的多项式迭代、有限状态函数复合、知识图谱关系遍历先实现无纠错连续基线。正式的拟合与收益结论留给后续实验。[五任务与模型说明](tasks.md) · [本阶段决定](../Research%20Record.md#decision-004)
 
 - [带权最短路与图着色](graph_tasks/README.md) 提供任务定义、运行命令、扰动规则、逐轮指标及局部修补探针。
-- [分层 min-plus DAG](loop_grid/README.md) 提供原有四格交接对照。
+- Beyond 的任务目录为[多项式](beyond_tasks/polynomial/)、[函数复合](beyond_tasks/fsc/)和[知识图谱](beyond_tasks/kg/)，共用一个[训练与评估入口](beyond_tasks/run.py)。
+- [分层 min-plus DAG](loop_grid/README.md) 是早期任务构造原型，保留原有四格交接对照。[最初计划](../Research%20Record.md#plan-012) · [两项图任务决定](../Research%20Record.md#decision-003)
