@@ -23,6 +23,7 @@ PRESETS = Path(__file__).resolve().with_name("configs")
 
 
 def train(cfg, channel, regime, device):
+    cfg.validate()
     if regime == "self_correction" and channel != "continuous" and cfg.swap_mode == "gaussian_noise":
         raise ValueError("Gaussian noise requires a continuous graph model.")
     if regime == "self_correction" and cfg.rounds < 2:
@@ -86,9 +87,6 @@ def main():
     fit.add_argument("--steps", type=int)
     fit.add_argument("--layers", type=int)
     fit.add_argument("--width", type=int)
-    fit.add_argument("--swap-probability", type=float)
-    fit.add_argument("--swap-mode", choices=("semantic_swap", "same_readout_swap", "gaussian_noise"))
-    fit.add_argument("--noise-scale", type=float)
     fit.add_argument("--seed", type=int)
     fit.add_argument("--output", type=Path, help="New directory for the checkpoint and ID metrics.")
     test = commands.add_parser("eval")
@@ -102,6 +100,9 @@ def main():
     test.add_argument("--edge-probability", type=float, help="Change graph-coloring test density.")
     test.add_argument("--clue-fraction", type=float, help="Change the fraction of fixed coloring clues at evaluation.")
     for p in (fit, test):
+        p.add_argument("--swap-mode", choices=("semantic_swap", "same_readout_swap", "gaussian_noise"))
+        p.add_argument("--swap-probability", type=float)
+        p.add_argument("--noise-scale", type=float)
         p.add_argument("--error-mode", choices=("any", "below_optimal", "underestimate", "overestimate"))
         p.add_argument("--require-clean-donor", action="store_true", default=None)
         p.add_argument("--cross-slot-pool", action="store_true", default=None)
@@ -120,7 +121,6 @@ def main():
             overrides["swap_after_round"] = args.after_round
         overrides["model"] = replace(cfg.model, **{k: getattr(args, k) for k in ("width", "layers") if getattr(args, k) is not None})
         cfg = replace(cfg, **overrides)
-        cfg.validate()
         if args.output is not None and args.output.exists():
             parser.error(f"Output directory already exists: {args.output}")
         model, training = train(cfg, args.channel, args.training, args.device)
@@ -139,10 +139,23 @@ def main():
         cfg = Config.from_dict(state["config"])
         original_task = cfg.task
         train_bound = original_task.distance_bound(cfg.size) if original_task.kind == "path" else None
-        cfg = replace(cfg, **{k: getattr(args, k) for k in ("error_mode", "require_clean_donor", "cross_slot_pool")
-                              if getattr(args, k) is not None})
-        if args.after_round is not None:
-            cfg = replace(cfg, swap_after_round=args.after_round)
+        # Evaluation defines its own intervention, even for older or control-trained checkpoints.
+        cfg = replace(cfg, swap_mode=args.swap_mode or Config.swap_mode,
+                      swap_probability=Config.swap_probability if args.swap_probability is None else args.swap_probability,
+                      noise_scale=Config.noise_scale if args.noise_scale is None else args.noise_scale,
+                      error_mode=args.error_mode or Config.error_mode, require_clean_donor=bool(args.require_clean_donor),
+                      cross_slot_pool=bool(args.cross_slot_pool), swap_after_round=args.after_round)
+        cfg.validate_intervention()
+        if args.probe != "swap" and any(x is not None for x in (args.swap_mode, args.swap_probability, args.noise_scale)):
+            parser.error("--swap-mode, --swap-probability and --noise-scale apply only to --probe swap.")
+        if args.noise_scale is not None and cfg.swap_mode != "gaussian_noise":
+            parser.error("--noise-scale requires --swap-mode gaussian_noise.")
+        if args.probe not in ("swap", "paired-swap") and (
+            cfg.error_mode != "any" or cfg.cross_slot_pool or cfg.require_clean_donor
+        ):
+            parser.error("Candidate filters apply only to --probe swap or paired-swap.")
+        if args.after_round is not None and args.probe not in ("swap", "paired-swap", "natural-color"):
+            parser.error("--after-round requires a cross-round intervention.")
         if args.edge_max is not None:
             if original_task.kind != "path" or not 1 <= args.edge_max <= original_task.edge_max:
                 parser.error("--edge-max must use positive trained path edge indices.")

@@ -36,6 +36,7 @@ def donor_index(ids, fixed, slots, vocab, rng, *, any_slot, donor_valid):
 @torch.no_grad()
 def paired_probe(models, cfg, size, rounds, batches, split, device, *, natural_color=False, boundary=None):
     """Choose slots before seeing answers. An intact arm and all swap arms share each cohort."""
+    cfg.validate_intervention()
     if cfg.batch_size < 2 or rounds < 2 or batches < 1:
         raise ValueError("A paired probe requires multiple graphs and at least two rounds.")
     if boundary is not None and not 1 <= boundary < rounds:
@@ -44,6 +45,10 @@ def paired_probe(models, cfg, size, rounds, batches, split, device, *, natural_c
     color = task.kind == "coloring"
     if natural_color and not color:
         raise ValueError("natural-color is a coloring probe")
+    arm_names = ("conflict", "legal_change") if natural_color else ("error",)
+    donor_filter = "correct_at_slot" if cfg.require_clean_donor else "free_slot"
+    if natural_color:
+        donor_filter = "solved_graph"
     data = generator(device, SPLIT_SEEDS[split])
     rng = generator(device, SPLIT_SEEDS[split]+3)
     counts, coverage = defaultdict(Counter), defaultdict(Counter)
@@ -58,7 +63,6 @@ def paired_probe(models, cfg, size, rounds, batches, split, device, *, natural_c
         slots = torch.rand(g.fixed.shape, generator=rng, device=device).masked_fill(g.fixed, -1).argmax(1)
         palette = torch.arange(task.vocab, device=device).expand(b, -1)
         trajectory, old, donors, choices, valid_donors = {}, {}, {}, {}, {}
-        arm_names = ("conflict", "legal_change") if natural_color else ("error",)
         for name, (model, channel) in models.items():
             trajectory[name] = g.decode(model(g, rounds, channel))
             ids = trajectory[name][k-1]
@@ -144,4 +148,10 @@ def paired_probe(models, cfg, size, rounds, batches, split, device, *, natural_c
                             identity_retained_rate=ratio(row["identity_retained"], row["graphs"]),
                             unrelated_changed_rate=ratio(row["unrelated_different_from_intact"], row["unrelated_nodes"])))
     return dict(split=split, size=size, rounds=rounds, after_round=boundary or "random", batch_size=cfg.batch_size,
+                probe="natural-color" if natural_color else "paired-swap",
+                perturbation=dict(mode="natural_color_swap" if natural_color else "semantic_swap",
+                                  arms=["intact", *arm_names], after_round=boundary or "random", apply_to="all_eligible",
+                                  error_mode=cfg.error_mode, cross_slot_pool=natural_color or cfg.cross_slot_pool,
+                                  donor_filter=donor_filter,
+                                  seed=SPLIT_SEEDS[split]+3),
                 coverage={k: dict(**v, rate=ratio(v["eligible"], v["sampled"])) for k,v in coverage.items()}, results=results)

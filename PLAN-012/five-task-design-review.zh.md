@@ -108,6 +108,8 @@ d_t(i)=\min\bigl(d_{t-1}(i),\ \min_{j\sim i}[d_{t-1}(j)+w_{ji}]\bigr).
 
 ### 已实现的评估及其分母
 
+每份评估 JSON 都记录 `probe` 和 `perturbation`。图任务 `eval --probe swap` 对所有 checkpoint 默认执行语义替换，按评估命令独立设定概率、边界和供体条件。高斯与同读出对照可用 `--swap-mode` 选择。图着色只接受 `error_mode=any`；两个模型在同一批语义错误上的差异可从 `paired-swap --compare` 的共同事件分母读取。
+
 | 任务或入口 | 取哪些事件，结果怎样读 |
 | --- | --- |
 | 最短路干净评估 | 每轮分别读出到当轮参考的节点准确率，以及到**最终距离**的整图全对率。按训练尺寸的理论界和训练中实际受监督的标签频次，分别拆节点和整图。`--min-frequency` 默认 1，可提前指定更高阈值。整图入组要求每个自由点的最终真值标签都入组。理论值域外与词表外是不同条件；训练稀有类别也可能猜对。旧权重缺少标签频次时只给可计算的分层。 |
@@ -160,7 +162,7 @@ python PLAN-012/beyond_tasks/run.py eval tmp/poly-d/model.pt --lengths 3 6 --rou
 python PLAN-012/beyond_tasks/run.py probe tmp/poly-c/model.pt --length 6 --prefix-step 2 --sites eq prefix_pos --positions 1 2 --after-round 2 3
 ```
 
-FSC 和 KG 使用相同的序列命令，将任务名替换为 `fsc-s16-f8-a100`、`kg-r8-d8` 或其他已注册预设，使用独立输出目录即可。仓库 28 项 CPU 单元测试通过。五项任务均完成 C/D 短训练、回载和诊断。Beyond 全部 22 个预设还用默认严格读出条件完成小模型 C/D 两步训练与两个长度的评估。另在三个任务族及稀疏 KG 上放宽读出条件，确认实际发生交换时的训练与探针链路；严格条件筛选逻辑有单独测试。正式训练与干净 OOD 泛化收益均需独立测量。
+FSC 和 KG 使用相同的序列命令，将任务名替换为 `fsc-s16-f8-a100`、`kg-r8-d8` 或其他已注册预设，使用独立输出目录即可。仓库 30 项 CPU 单元测试通过，含着色错型校验和评估扰动独立于 checkpoint 的回归测试。五项任务均完成 C/D 短训练、回载和诊断。Beyond 全部 22 个预设还用默认严格读出条件完成小模型 C/D 两步训练与两个长度的评估。另在三个任务族及稀疏 KG 上放宽读出条件，确认实际发生交换时的训练与探针链路；严格条件筛选逻辑有单独测试。正式训练与干净 OOD 泛化收益均需独立测量。
 
 <!-- source-appendix -->
 
@@ -559,6 +561,8 @@ class Noise:
 
 class Intervention:
     def __init__(self, task, instance, rounds, probability, rng, after_round=None, *, cfg=None):
+        if cfg is not None:
+            cfg.validate_intervention()
         if rounds < 2 or not 0 <= probability <= 1:
             raise ValueError("A swap requires at least two rounds and a probability in [0,1].")
         if probability > 0 and instance.graph.initial.size(0) < 2:
@@ -726,21 +730,28 @@ class Config:
     swap_mode: str = "semantic_swap"
     noise_scale: float = 1.0
 
-    def validate(self):
-        self.task.validate(self.size)
-        self.model.validate()
+    def validate_intervention(self):
         if self.swap_mode not in ("semantic_swap", "same_readout_swap", "gaussian_noise"):
             raise ValueError("Unknown swap_mode")
         if self.error_mode not in ("any", "below_optimal", "underestimate", "overestimate"):
             raise ValueError("Unknown error_mode")
-        if self.error_mode != "any" and (self.task.kind != "path" or self.swap_mode == "same_readout_swap"):
-            raise ValueError("Distance error filters apply to path semantic candidates only.")
+        if self.error_mode != "any" and self.task.kind != "path":
+            raise ValueError("Coloring requires error_mode='any'; distance filters apply only to paths.")
+        if self.error_mode != "any" and self.swap_mode == "same_readout_swap":
+            raise ValueError("Distance error filters require a different readout.")
         if not 0 <= self.noise_scale < float("inf"):
             raise ValueError("noise_scale must be finite and nonnegative")
+        if not 0 <= self.swap_probability <= 1:
+            raise ValueError("swap_probability must be in [0,1]")
+
+    def validate(self):
+        self.task.validate(self.size)
+        self.model.validate()
+        self.validate_intervention()
         if min(self.rounds, self.steps, self.eval_batches, self.batch_size) < 1:
             raise ValueError("Round, step and batch budgets must be positive.")
-        if not 0 <= self.swap_probability <= 1 or self.learning_rate <= 0:
-            raise ValueError("Invalid swap_probability or learning_rate.")
+        if self.learning_rate <= 0:
+            raise ValueError("learning_rate must be positive")
         if self.swap_after_round is not None and not 1 <= self.swap_after_round < self.rounds:
             raise ValueError("swap_after_round must precede the last training round.")
 
@@ -837,6 +848,7 @@ PRESETS = Path(__file__).resolve().with_name("configs")
 
 
 def train(cfg, channel, regime, device):
+    cfg.validate()
     if regime == "self_correction" and channel != "continuous" and cfg.swap_mode == "gaussian_noise":
         raise ValueError("Gaussian noise requires a continuous graph model.")
     if regime == "self_correction" and cfg.rounds < 2:
@@ -900,9 +912,6 @@ def main():
     fit.add_argument("--steps", type=int)
     fit.add_argument("--layers", type=int)
     fit.add_argument("--width", type=int)
-    fit.add_argument("--swap-probability", type=float)
-    fit.add_argument("--swap-mode", choices=("semantic_swap", "same_readout_swap", "gaussian_noise"))
-    fit.add_argument("--noise-scale", type=float)
     fit.add_argument("--seed", type=int)
     fit.add_argument("--output", type=Path, help="New directory for the checkpoint and ID metrics.")
     test = commands.add_parser("eval")
@@ -916,6 +925,9 @@ def main():
     test.add_argument("--edge-probability", type=float, help="Change graph-coloring test density.")
     test.add_argument("--clue-fraction", type=float, help="Change the fraction of fixed coloring clues at evaluation.")
     for p in (fit, test):
+        p.add_argument("--swap-mode", choices=("semantic_swap", "same_readout_swap", "gaussian_noise"))
+        p.add_argument("--swap-probability", type=float)
+        p.add_argument("--noise-scale", type=float)
         p.add_argument("--error-mode", choices=("any", "below_optimal", "underestimate", "overestimate"))
         p.add_argument("--require-clean-donor", action="store_true", default=None)
         p.add_argument("--cross-slot-pool", action="store_true", default=None)
@@ -934,7 +946,6 @@ def main():
             overrides["swap_after_round"] = args.after_round
         overrides["model"] = replace(cfg.model, **{k: getattr(args, k) for k in ("width", "layers") if getattr(args, k) is not None})
         cfg = replace(cfg, **overrides)
-        cfg.validate()
         if args.output is not None and args.output.exists():
             parser.error(f"Output directory already exists: {args.output}")
         model, training = train(cfg, args.channel, args.training, args.device)
@@ -953,10 +964,23 @@ def main():
         cfg = Config.from_dict(state["config"])
         original_task = cfg.task
         train_bound = original_task.distance_bound(cfg.size) if original_task.kind == "path" else None
-        cfg = replace(cfg, **{k: getattr(args, k) for k in ("error_mode", "require_clean_donor", "cross_slot_pool")
-                              if getattr(args, k) is not None})
-        if args.after_round is not None:
-            cfg = replace(cfg, swap_after_round=args.after_round)
+        # Evaluation defines its own intervention, even for older or control-trained checkpoints.
+        cfg = replace(cfg, swap_mode=args.swap_mode or Config.swap_mode,
+                      swap_probability=Config.swap_probability if args.swap_probability is None else args.swap_probability,
+                      noise_scale=Config.noise_scale if args.noise_scale is None else args.noise_scale,
+                      error_mode=args.error_mode or Config.error_mode, require_clean_donor=bool(args.require_clean_donor),
+                      cross_slot_pool=bool(args.cross_slot_pool), swap_after_round=args.after_round)
+        cfg.validate_intervention()
+        if args.probe != "swap" and any(x is not None for x in (args.swap_mode, args.swap_probability, args.noise_scale)):
+            parser.error("--swap-mode, --swap-probability and --noise-scale apply only to --probe swap.")
+        if args.noise_scale is not None and cfg.swap_mode != "gaussian_noise":
+            parser.error("--noise-scale requires --swap-mode gaussian_noise.")
+        if args.probe not in ("swap", "paired-swap") and (
+            cfg.error_mode != "any" or cfg.cross_slot_pool or cfg.require_clean_donor
+        ):
+            parser.error("Candidate filters apply only to --probe swap or paired-swap.")
+        if args.after_round is not None and args.probe not in ("swap", "paired-swap", "natural-color"):
+            parser.error("--after-round requires a cross-round intervention.")
         if args.edge_max is not None:
             if original_task.kind != "path" or not 1 <= args.edge_max <= original_task.edge_max:
                 parser.error("--edge-max must use positive trained path edge indices.")
@@ -1082,6 +1106,9 @@ def add_regional_errors(records, graph, target_mask, clean, dirty, trace, bounda
 @torch.no_grad()
 def evaluate(model, cfg, channel, size, rounds, batches, split, device, swapped=False, *,
              label_counts=None, min_frequency=1, training_bound=None):
+    cfg.validate_intervention()
+    if swapped and cfg.swap_mode == "gaussian_noise" and channel != "continuous":
+        raise ValueError("Gaussian noise requires a continuous graph model.")
     if rounds < 1 or batches < 1 or (swapped and rounds < 2):
         raise ValueError("Invalid evaluation budget; swaps need at least two rounds.")
     task = cfg.task
@@ -1157,7 +1184,8 @@ def evaluate(model, cfg, channel, size, rounds, batches, split, device, swapped=
                         okay = ids[t] == instance.trace[t]
                     events[label + "_correct_at_applied"] += (okay & applied).sum().item()
     report = {"size": size, "rounds": rounds, "split": split, "data_seed": SPLIT_SEEDS[split],
-              "batches": batches, "batch_size": cfg.batch_size, "task_parameters": asdict(task)}
+              "batches": batches, "batch_size": cfg.batch_size, "task_parameters": asdict(task),
+              "probe": "clean", "perturbation": {"mode": "none"}}
     if not isinstance(task, Coloring):
         report["training_grid_side"] = cfg.size
         report["training_distance_bound"] = training_bound
@@ -1175,6 +1203,12 @@ def evaluate(model, cfg, channel, size, rounds, batches, split, device, swapped=
                         row[label+"node_accuracy"] = ratio(row[label+"correct"], row[label+"nodes"])
     report["completion"] = {name: completion_summary(first_rounds[name], rounds) for name in names}
     if swapped:
+        report["probe"] = "swap"
+        report["perturbation"] = dict(mode=cfg.swap_mode, error_mode=cfg.error_mode,
+                                      swap_probability=cfg.swap_probability, after_round=cfg.swap_after_round or "random",
+                                      cross_slot_pool=cfg.cross_slot_pool, require_clean_donor=cfg.require_clean_donor,
+                                      noise_scale=cfg.noise_scale if cfg.swap_mode == "gaussian_noise" else None,
+                                      seed=SPLIT_SEEDS[split]+1, arms=list(names))
         report["interventions"] = dict(events)
         report["by_boundary"] = {k: dict(v) for k, v in by_boundary.items()}
         report["regional_errors"] = [dict(rounds_after=k, region=name, **v)
@@ -1185,6 +1219,7 @@ def evaluate(model, cfg, channel, size, rounds, batches, split, device, swapped=
 @torch.no_grad()
 def local_color_probe(model, cfg, channel, size, rounds, batches, split, device):
     """Restart from a legal symbolic coloring and paired single-vertex alternatives."""
+    cfg.validate_intervention()
     task = cfg.task
     if not isinstance(task, Coloring) or min(rounds, batches) < 1:
         raise ValueError("local-color requires the coloring task and positive budgets.")
@@ -1229,7 +1264,9 @@ def local_color_probe(model, cfg, channel, size, rounds, batches, split, device)
                     recolored_vertices=((pred != start) & keep[:, None]).sum().item())
     result = {"size": size, "rounds": rounds, "split": split, "data_seed": SPLIT_SEEDS[split],
               "batches": batches, "batch_size": cfg.batch_size, "task_parameters": asdict(task),
-              "graphs_sampled": total}
+              "graphs_sampled": total, "probe": "local-color",
+              "perturbation": dict(mode="symbolic_color_restart", after_round=0, arms=list(records),
+                                   source="planted_coloring", seed=SPLIT_SEEDS[split]+2)}
     for arm, counts in records.items():
         result[arm] = [{"round": t, **c, "local_valid_rate": ratio(c["locally_valid"], c["eligible_graphs"])}
                        for t, c in enumerate(counts, 1)]
@@ -1277,6 +1314,7 @@ def donor_index(ids, fixed, slots, vocab, rng, *, any_slot, donor_valid):
 @torch.no_grad()
 def paired_probe(models, cfg, size, rounds, batches, split, device, *, natural_color=False, boundary=None):
     """Choose slots before seeing answers. An intact arm and all swap arms share each cohort."""
+    cfg.validate_intervention()
     if cfg.batch_size < 2 or rounds < 2 or batches < 1:
         raise ValueError("A paired probe requires multiple graphs and at least two rounds.")
     if boundary is not None and not 1 <= boundary < rounds:
@@ -1285,6 +1323,10 @@ def paired_probe(models, cfg, size, rounds, batches, split, device, *, natural_c
     color = task.kind == "coloring"
     if natural_color and not color:
         raise ValueError("natural-color is a coloring probe")
+    arm_names = ("conflict", "legal_change") if natural_color else ("error",)
+    donor_filter = "correct_at_slot" if cfg.require_clean_donor else "free_slot"
+    if natural_color:
+        donor_filter = "solved_graph"
     data = generator(device, SPLIT_SEEDS[split])
     rng = generator(device, SPLIT_SEEDS[split]+3)
     counts, coverage = defaultdict(Counter), defaultdict(Counter)
@@ -1299,7 +1341,6 @@ def paired_probe(models, cfg, size, rounds, batches, split, device, *, natural_c
         slots = torch.rand(g.fixed.shape, generator=rng, device=device).masked_fill(g.fixed, -1).argmax(1)
         palette = torch.arange(task.vocab, device=device).expand(b, -1)
         trajectory, old, donors, choices, valid_donors = {}, {}, {}, {}, {}
-        arm_names = ("conflict", "legal_change") if natural_color else ("error",)
         for name, (model, channel) in models.items():
             trajectory[name] = g.decode(model(g, rounds, channel))
             ids = trajectory[name][k-1]
@@ -1385,6 +1426,12 @@ def paired_probe(models, cfg, size, rounds, batches, split, device, *, natural_c
                             identity_retained_rate=ratio(row["identity_retained"], row["graphs"]),
                             unrelated_changed_rate=ratio(row["unrelated_different_from_intact"], row["unrelated_nodes"])))
     return dict(split=split, size=size, rounds=rounds, after_round=boundary or "random", batch_size=cfg.batch_size,
+                probe="natural-color" if natural_color else "paired-swap",
+                perturbation=dict(mode="natural_color_swap" if natural_color else "semantic_swap",
+                                  arms=["intact", *arm_names], after_round=boundary or "random", apply_to="all_eligible",
+                                  error_mode=cfg.error_mode, cross_slot_pool=natural_color or cfg.cross_slot_pool,
+                                  donor_filter=donor_filter,
+                                  seed=SPLIT_SEEDS[split]+3),
                 coverage={k: dict(**v, rate=ratio(v["eligible"], v["sampled"])) for k,v in coverage.items()}, results=results)
 ```
 
@@ -1879,7 +1926,11 @@ def probe(model, world, args, trained_length, device, *, training_requires_decod
                            natural_three_endpoint_pool=triple_pool,
                            intermediate_readout=dict(entry["reads"]),
                            **{s: summarize_outcomes(entry[s]) for s in ("all_applied", "both_clean_correct")}))
+    perturbation = dict(mode="semantic_swap", sites=sites, prefix_positions=positions if sites != ["eq"] else [],
+                        after_rounds=boundaries, prefix_step=args.prefix_step, require_decoded=args.require_decoded,
+                        apply_to="all_eligible", pair_seed=seed+args.length, pool_seed=seed+1, exchange_seed=seed+2)
     return dict(split=args.split, length=args.length, budget=budget, prefix_step=args.prefix_step,
+                probe="three-endpoint", perturbation=perturbation,
                 pool_cap=cap, constructed_pairs=dict(constructions), natural_pool_pairs=dict(pair_stats),
                 require_decoded=args.require_decoded, training_pool_requires_decoded=training_requires_decoded,
                 results=result)
@@ -2078,7 +2129,8 @@ def evaluate(args):
                              trajectory=args.trajectory))
     return {"task": saved["task"], "model": cfg.mode, "world_seed": saved["settings"]["world_seed"],
             "train_max_length_seen": saved["summary"]["max_length_seen"], "split": args.split,
-            "split_seed": base_seed, "batch_size": args.batch_size, "results": results}
+            "split_seed": base_seed, "batch_size": args.batch_size, "probe": "clean",
+            "perturbation": {"mode": "none"}, "results": results}
 
 
 def main():
@@ -2155,8 +2207,14 @@ if __name__ == "__main__":
 
 ```python
 import heapq
+import io
+import json
+import sys
+import tempfile
 import unittest
+from contextlib import redirect_stdout
 from dataclasses import replace
+from pathlib import Path
 from unittest.mock import patch
 
 import torch
@@ -2169,7 +2227,7 @@ from graph_tasks.evaluate import evaluate, generator, local_color_probe
 from graph_tasks.intervention import Intervention
 from graph_tasks.model import GraphLoop, ModelConfig
 from graph_tasks.path import WeightedPath
-from graph_tasks.run import train
+from graph_tasks.run import main, train
 from graph_tasks.paired import paired_probe
 
 
@@ -2178,6 +2236,57 @@ def cpu(seed):
 
 
 class TaskTests(unittest.TestCase):
+    def test_coloring_rejects_distance_filters_across_evaluators(self):
+        cfg = Config(Coloring(), ModelConfig(8, 2), 6, 3)
+        model = GraphLoop(cfg.task, cfg.model)
+        for error_mode in ("below_optimal", "underestimate", "overestimate"):
+            invalid = replace(cfg, error_mode=error_mode)
+            with self.subTest(error_mode=error_mode):
+                with self.assertRaisesRegex(ValueError, "Coloring requires error_mode='any'"):
+                    invalid.validate()
+                with self.assertRaisesRegex(ValueError, "Coloring requires error_mode='any'"):
+                    evaluate(model, invalid, "continuous", 6, 3, 1, "dev", "cpu", swapped=True)
+                with self.assertRaisesRegex(ValueError, "Coloring requires error_mode='any'"):
+                    paired_probe({"C": (model, "continuous")}, invalid, 6, 3, 1, "dev", "cpu")
+
+    def test_eval_cli_uses_and_reports_its_own_perturbation(self):
+        cfg = Config(Coloring(), ModelConfig(8, 2), 6, 3, batch_size=8,
+                     swap_mode="gaussian_noise", noise_scale=0., swap_probability=0., swap_after_round=2)
+        model = GraphLoop(cfg.task, cfg.model)
+        with tempfile.TemporaryDirectory() as td:
+            ckpt = Path(td) / "model.pt"
+            torch.save(dict(config=cfg.as_dict(), training="self_correction", channel="continuous",
+                            model=model.state_dict()), ckpt)
+            def evaluate_cli(probe, *args):
+                argv = ["graph_tasks", "eval", str(ckpt), "--batches", "1", "--probe", probe, *args]
+                with patch.object(sys, "argv", argv), redirect_stdout(io.StringIO()) as output:
+                    main()
+                report = json.loads(output.getvalue())["evaluation"]
+                self.assertEqual(report["probe"], probe)
+                return report
+
+            with self.assertRaisesRegex(ValueError, "Coloring requires error_mode='any'"):
+                evaluate_cli("swap", "--error-mode", "below_optimal")
+            self.assertEqual(evaluate_cli("clean")["perturbation"], {"mode": "none"})
+            default = evaluate_cli("swap")["perturbation"]
+            self.assertEqual((default["mode"], default["swap_probability"], default["after_round"]),
+                             ("semantic_swap", 0.5, "random"))
+            for mode in ("same_readout_swap", "gaussian_noise"):
+                args = ("--noise-scale", "0") if mode == "gaussian_noise" else ()
+                report = evaluate_cli("swap", "--swap-mode", mode, "--swap-probability", "1",
+                                      "--after-round", "1", "--cross-slot-pool", *args)
+                params = report["perturbation"]
+                self.assertEqual((params["mode"], params["after_round"], params["cross_slot_pool"]), (mode, 1, True))
+                self.assertEqual(params["noise_scale"], 0. if args else None)
+                self.assertEqual(report["interventions"]["changed_readout"], 0)
+            local = evaluate_cli("local-color")["perturbation"]
+            self.assertEqual((local["mode"], local["after_round"]), ("symbolic_color_restart", 0))
+            natural = evaluate_cli("natural-color")["perturbation"]
+            self.assertEqual((natural["mode"], natural["donor_filter"]), ("natural_color_swap", "solved_graph"))
+            paired = evaluate_cli("paired-swap", "--compare", str(ckpt))
+            self.assertEqual(paired["perturbation"]["mode"], "semantic_swap")
+            self.assertIn("common", paired["coverage"])
+
     def test_one_hop_handover_can_hide_a_required_distance_update(self):
         from graph_tasks.intervention import Planned
         from loop_grid.corruption import Swap

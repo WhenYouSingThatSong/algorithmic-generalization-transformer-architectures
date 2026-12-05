@@ -48,6 +48,10 @@ python -m unittest discover -s PLAN-012 -p "test_*.py" -v
 
 干净评估无需供体。`eval --probe swap` 在完全相同的实例上附加一次带替换的运行，报告实际施加的次数及下一轮和末轮恢复的数量。
 
+**评估扰动由评估命令决定。** 对任何训练方式的 checkpoint，`--probe swap` 默认使用 `semantic_swap`、请求概率 0.5、随机非末轮边界、异图同槽供体和 `error_mode=any`。供体自身读对为可选条件。评估时可用 `--swap-mode`、`--swap-probability`、`--after-round`、`--require-clean-donor` 和 `--cross-slot-pool` 显式覆盖。例如 `--probe swap --swap-mode gaussian_noise --noise-scale 0.2` 在连续通道施加按槽范数缩放的高斯噪声。若重做旧版测量，需把原 checkpoint 使用的非默认扰动参数显式传回。图着色只接受 `--error-mode any`。
+
+JSON 的 `evaluation.probe` 和 `evaluation.perturbation` 标明本次探针、实际扰动种类和适用参数；`interventions` 记录单模型交换的实际剂量。C/D 同分母的语义错误比较使用 `--probe paired-swap --compare 另一份权重`，读取 `coverage.common` 和 `cohort=common` 的轨迹；着色三臂实验使用 `natural-color`。
+
 ### 自然轨迹上的配对比较
 
 ```powershell

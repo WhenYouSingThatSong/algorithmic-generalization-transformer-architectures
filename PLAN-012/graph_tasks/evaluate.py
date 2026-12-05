@@ -67,6 +67,9 @@ def add_regional_errors(records, graph, target_mask, clean, dirty, trace, bounda
 @torch.no_grad()
 def evaluate(model, cfg, channel, size, rounds, batches, split, device, swapped=False, *,
              label_counts=None, min_frequency=1, training_bound=None):
+    cfg.validate_intervention()
+    if swapped and cfg.swap_mode == "gaussian_noise" and channel != "continuous":
+        raise ValueError("Gaussian noise requires a continuous graph model.")
     if rounds < 1 or batches < 1 or (swapped and rounds < 2):
         raise ValueError("Invalid evaluation budget; swaps need at least two rounds.")
     task = cfg.task
@@ -142,7 +145,8 @@ def evaluate(model, cfg, channel, size, rounds, batches, split, device, swapped=
                         okay = ids[t] == instance.trace[t]
                     events[label + "_correct_at_applied"] += (okay & applied).sum().item()
     report = {"size": size, "rounds": rounds, "split": split, "data_seed": SPLIT_SEEDS[split],
-              "batches": batches, "batch_size": cfg.batch_size, "task_parameters": asdict(task)}
+              "batches": batches, "batch_size": cfg.batch_size, "task_parameters": asdict(task),
+              "probe": "clean", "perturbation": {"mode": "none"}}
     if not isinstance(task, Coloring):
         report["training_grid_side"] = cfg.size
         report["training_distance_bound"] = training_bound
@@ -160,6 +164,12 @@ def evaluate(model, cfg, channel, size, rounds, batches, split, device, swapped=
                         row[label+"node_accuracy"] = ratio(row[label+"correct"], row[label+"nodes"])
     report["completion"] = {name: completion_summary(first_rounds[name], rounds) for name in names}
     if swapped:
+        report["probe"] = "swap"
+        report["perturbation"] = dict(mode=cfg.swap_mode, error_mode=cfg.error_mode,
+                                      swap_probability=cfg.swap_probability, after_round=cfg.swap_after_round or "random",
+                                      cross_slot_pool=cfg.cross_slot_pool, require_clean_donor=cfg.require_clean_donor,
+                                      noise_scale=cfg.noise_scale if cfg.swap_mode == "gaussian_noise" else None,
+                                      seed=SPLIT_SEEDS[split]+1, arms=list(names))
         report["interventions"] = dict(events)
         report["by_boundary"] = {k: dict(v) for k, v in by_boundary.items()}
         report["regional_errors"] = [dict(rounds_after=k, region=name, **v)
@@ -170,6 +180,7 @@ def evaluate(model, cfg, channel, size, rounds, batches, split, device, swapped=
 @torch.no_grad()
 def local_color_probe(model, cfg, channel, size, rounds, batches, split, device):
     """Restart from a legal symbolic coloring and paired single-vertex alternatives."""
+    cfg.validate_intervention()
     task = cfg.task
     if not isinstance(task, Coloring) or min(rounds, batches) < 1:
         raise ValueError("local-color requires the coloring task and positive budgets.")
@@ -214,7 +225,9 @@ def local_color_probe(model, cfg, channel, size, rounds, batches, split, device)
                     recolored_vertices=((pred != start) & keep[:, None]).sum().item())
     result = {"size": size, "rounds": rounds, "split": split, "data_seed": SPLIT_SEEDS[split],
               "batches": batches, "batch_size": cfg.batch_size, "task_parameters": asdict(task),
-              "graphs_sampled": total}
+              "graphs_sampled": total, "probe": "local-color",
+              "perturbation": dict(mode="symbolic_color_restart", after_round=0, arms=list(records),
+                                   source="planted_coloring", seed=SPLIT_SEEDS[split]+2)}
     for arm, counts in records.items():
         result[arm] = [{"round": t, **c, "local_valid_rate": ratio(c["locally_valid"], c["eligible_graphs"])}
                        for t, c in enumerate(counts, 1)]

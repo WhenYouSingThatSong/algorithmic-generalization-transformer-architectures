@@ -29,6 +29,8 @@ class Noise:
 
 class Intervention:
     def __init__(self, task, instance, rounds, probability, rng, after_round=None, *, cfg=None):
+        if cfg is not None:
+            cfg.validate_intervention()
         if rounds < 2 or not 0 <= probability <= 1:
             raise ValueError("A swap requires at least two rounds and a probability in [0,1].")
         if probability > 0 and instance.graph.initial.size(0) < 2:

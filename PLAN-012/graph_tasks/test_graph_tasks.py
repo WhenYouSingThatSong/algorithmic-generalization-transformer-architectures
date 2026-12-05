@@ -1,6 +1,12 @@
 import heapq
+import io
+import json
+import sys
+import tempfile
 import unittest
+from contextlib import redirect_stdout
 from dataclasses import replace
+from pathlib import Path
 from unittest.mock import patch
 
 import torch
@@ -13,7 +19,7 @@ from graph_tasks.evaluate import evaluate, generator, local_color_probe
 from graph_tasks.intervention import Intervention
 from graph_tasks.model import GraphLoop, ModelConfig
 from graph_tasks.path import WeightedPath
-from graph_tasks.run import train
+from graph_tasks.run import main, train
 from graph_tasks.paired import paired_probe
 
 
@@ -22,6 +28,57 @@ def cpu(seed):
 
 
 class TaskTests(unittest.TestCase):
+    def test_coloring_rejects_distance_filters_across_evaluators(self):
+        cfg = Config(Coloring(), ModelConfig(8, 2), 6, 3)
+        model = GraphLoop(cfg.task, cfg.model)
+        for error_mode in ("below_optimal", "underestimate", "overestimate"):
+            invalid = replace(cfg, error_mode=error_mode)
+            with self.subTest(error_mode=error_mode):
+                with self.assertRaisesRegex(ValueError, "Coloring requires error_mode='any'"):
+                    invalid.validate()
+                with self.assertRaisesRegex(ValueError, "Coloring requires error_mode='any'"):
+                    evaluate(model, invalid, "continuous", 6, 3, 1, "dev", "cpu", swapped=True)
+                with self.assertRaisesRegex(ValueError, "Coloring requires error_mode='any'"):
+                    paired_probe({"C": (model, "continuous")}, invalid, 6, 3, 1, "dev", "cpu")
+
+    def test_eval_cli_uses_and_reports_its_own_perturbation(self):
+        cfg = Config(Coloring(), ModelConfig(8, 2), 6, 3, batch_size=8,
+                     swap_mode="gaussian_noise", noise_scale=0., swap_probability=0., swap_after_round=2)
+        model = GraphLoop(cfg.task, cfg.model)
+        with tempfile.TemporaryDirectory() as td:
+            ckpt = Path(td) / "model.pt"
+            torch.save(dict(config=cfg.as_dict(), training="self_correction", channel="continuous",
+                            model=model.state_dict()), ckpt)
+            def evaluate_cli(probe, *args):
+                argv = ["graph_tasks", "eval", str(ckpt), "--batches", "1", "--probe", probe, *args]
+                with patch.object(sys, "argv", argv), redirect_stdout(io.StringIO()) as output:
+                    main()
+                report = json.loads(output.getvalue())["evaluation"]
+                self.assertEqual(report["probe"], probe)
+                return report
+
+            with self.assertRaisesRegex(ValueError, "Coloring requires error_mode='any'"):
+                evaluate_cli("swap", "--error-mode", "below_optimal")
+            self.assertEqual(evaluate_cli("clean")["perturbation"], {"mode": "none"})
+            default = evaluate_cli("swap")["perturbation"]
+            self.assertEqual((default["mode"], default["swap_probability"], default["after_round"]),
+                             ("semantic_swap", 0.5, "random"))
+            for mode in ("same_readout_swap", "gaussian_noise"):
+                args = ("--noise-scale", "0") if mode == "gaussian_noise" else ()
+                report = evaluate_cli("swap", "--swap-mode", mode, "--swap-probability", "1",
+                                      "--after-round", "1", "--cross-slot-pool", *args)
+                params = report["perturbation"]
+                self.assertEqual((params["mode"], params["after_round"], params["cross_slot_pool"]), (mode, 1, True))
+                self.assertEqual(params["noise_scale"], 0. if args else None)
+                self.assertEqual(report["interventions"]["changed_readout"], 0)
+            local = evaluate_cli("local-color")["perturbation"]
+            self.assertEqual((local["mode"], local["after_round"]), ("symbolic_color_restart", 0))
+            natural = evaluate_cli("natural-color")["perturbation"]
+            self.assertEqual((natural["mode"], natural["donor_filter"]), ("natural_color_swap", "solved_graph"))
+            paired = evaluate_cli("paired-swap", "--compare", str(ckpt))
+            self.assertEqual(paired["perturbation"]["mode"], "semantic_swap")
+            self.assertIn("common", paired["coverage"])
+
     def test_one_hop_handover_can_hide_a_required_distance_update(self):
         from graph_tasks.intervention import Planned
         from loop_grid.corruption import Swap

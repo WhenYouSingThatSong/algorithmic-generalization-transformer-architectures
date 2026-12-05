@@ -134,7 +134,11 @@ def probe(model, world, args, trained_length, device, *, training_requires_decod
                            natural_three_endpoint_pool=triple_pool,
                            intermediate_readout=dict(entry["reads"]),
                            **{s: summarize_outcomes(entry[s]) for s in ("all_applied", "both_clean_correct")}))
+    perturbation = dict(mode="semantic_swap", sites=sites, prefix_positions=positions if sites != ["eq"] else [],
+                        after_rounds=boundaries, prefix_step=args.prefix_step, require_decoded=args.require_decoded,
+                        apply_to="all_eligible", pair_seed=seed+args.length, pool_seed=seed+1, exchange_seed=seed+2)
     return dict(split=args.split, length=args.length, budget=budget, prefix_step=args.prefix_step,
+                probe="three-endpoint", perturbation=perturbation,
                 pool_cap=cap, constructed_pairs=dict(constructions), natural_pool_pairs=dict(pair_stats),
                 require_decoded=args.require_decoded, training_pool_requires_decoded=training_requires_decoded,
                 results=result)

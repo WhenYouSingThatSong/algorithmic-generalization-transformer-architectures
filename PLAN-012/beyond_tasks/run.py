@@ -188,7 +188,8 @@ def evaluate(args):
                              trajectory=args.trajectory))
     return {"task": saved["task"], "model": cfg.mode, "world_seed": saved["settings"]["world_seed"],
             "train_max_length_seen": saved["summary"]["max_length_seen"], "split": args.split,
-            "split_seed": base_seed, "batch_size": args.batch_size, "results": results}
+            "split_seed": base_seed, "batch_size": args.batch_size, "probe": "clean",
+            "perturbation": {"mode": "none"}, "results": results}
 
 
 def main():
