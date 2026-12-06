@@ -76,6 +76,8 @@ def score(model, world, length, budgets, batches, batch_size, rng, device, *, tr
 
 def train(args):
     dirty = args.training == "self_correction"
+    if args.task_source == "authors" and (dirty or args.mode != "mr"):
+        raise ValueError("The author-task entry is the clean MR baseline.")
     if dirty and (args.mode != "mr" or args.batch_size < 2):
         raise ValueError("Self-correction requires MR and batch size >= 2.")
     if not 0 <= args.swap_probability <= 1 or not math.isfinite(args.noise_scale) or args.noise_scale < 0:
@@ -99,7 +101,7 @@ def train(args):
     dose_by_round = defaultdict(Counter)
     dose_by_training_window = defaultdict(Counter)
     max_grad_norm = 0.
-    world = make_world(args.task, args.world_seed)
+    world = make_world(args.task, args.world_seed, args.task_source)
     cfg = ModelConfig(args.mode, args.width, args.heads, args.layers)
     model = BeyondLoop(world.symbols, cfg).to(args.device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
@@ -165,7 +167,7 @@ def train(args):
     partial = args.output / "model.pt.partial"
     torch.save(checkpoint, partial)
     partial.replace(args.output / "model.pt")
-    return {"checkpoint": str(args.output / "model.pt"), **summary}
+    return {"checkpoint": str(args.output / "model.pt"), "source": world.source, **summary}
 
 
 def evaluate(args):
@@ -186,7 +188,7 @@ def evaluate(args):
         rng = torch.Generator().manual_seed(base_seed + length)
         results.extend(score(model, world, length, budgets, args.batches, args.batch_size, rng, args.device,
                              trajectory=args.trajectory))
-    return {"task": saved["task"], "model": cfg.mode, "world_seed": saved["settings"]["world_seed"],
+    return {"task": saved["task"], "model": cfg.mode, "source": world.source, "world_seed": saved["settings"]["world_seed"],
             "train_max_length_seen": saved["summary"]["max_length_seen"], "split": args.split,
             "split_seed": base_seed, "batch_size": args.batch_size, "probe": "clean",
             "perturbation": {"mode": "none"}, "results": results}
@@ -198,6 +200,7 @@ def main():
     commands.add_parser("list", help="List all 22 paper presets")
     fit = commands.add_parser("train")
     fit.add_argument("--task", required=True, choices=PRESETS)
+    fit.add_argument("--task-source", choices=("plan012", "authors"), default="plan012")
     fit.add_argument("--mode", choices=("mr", "dr"), default="mr")
     fit.add_argument("--training", choices=("normal", "self_correction"), default="normal")
     fit.add_argument("--swap-probability", type=float, default=.25)
