@@ -23,6 +23,7 @@ class ExchangeLog:
         self.windows = defaultdict(Counter, {k: Counter(v) for k, v in saved.get("by_training_window", {}).items()})
 
     def add(self, step, boundary, counts):
+        counts = dict(counts, batches=1, clean_batches=int(counts["applied"] == 0))
         self.total.update(counts)
         self.rounds[boundary].update(counts)
         self.windows[(step - 1) // 100 * 100 + 1].update(counts)

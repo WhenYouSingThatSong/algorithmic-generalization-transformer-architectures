@@ -39,13 +39,21 @@ class FordExchange:
         requested = torch.rand(b, generator=rng) < probability
         chosen = rows[requested & available]
         donors = torch.rand((b, b), generator=rng).masked_fill(~options, -1).argmax(1)[chosen]
-        change_reach = int((own_reach[chosen] != donor_reach[chosen, donors]).sum())
+        s = slots[chosen]
+        both_reached = own_reach[chosen] & donor_reach[chosen, donors]
+        inserted_dist = donor_dist[chosen, donors]
+        current_dist = own_dist[chosen]
+        final_tick = batch["lengths"][chosen].long() - 1
+        final_dist = batch["d"][chosen, final_tick, s]
+        above = int((both_reached & (inserted_dist > current_dist)).sum())
+        below = int((both_reached & (inserted_dist < current_dist)).sum())
         applied = len(chosen)
         counts = dict(examples=b, active=b, requested=int(requested.sum()), available=int(available.sum()),
-                      applied=applied, applied_slots=applied, reach_changed=change_reach,
-                      finite_distance_changed=applied-change_reach, remaining_rounds_sum=applied*(rounds-boundary),
+                      applied=applied, applied_slots=applied, reach_changed=applied-above-below,
+                      finite_distance_changed=above+below, finite_above_current=above, finite_below_current=below,
+                      finite_below_final=int((both_reached & (inserted_dist < final_dist)).sum()),
+                      remaining_rounds_sum=applied*(rounds-boundary),
                       at_or_after_last_hint=int((boundary >= batch["lengths"][chosen].long()-1).sum()))
-        s = slots[chosen]
         parent = batch["pi"][rows, tick]
         return cls(boundary, chosen, donors, s, parent[chosen, s], parent[donors, s], counts)
 

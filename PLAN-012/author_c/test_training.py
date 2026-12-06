@@ -116,6 +116,28 @@ class Restart(unittest.TestCase):
         self.exercise_resume(run_graph, ["--task", "bellman-ford", "--rounds", 2,
                                          "--training", "self_correction", "--swap-probability", 1])
 
+    def test_ford_dose_distinguishes_early_improvement_from_impossible_distance(self):
+        # Node 1 of graph A improves from 12 to 7. Its last hint has index 2;
+        # graph B stops at index 1 and its padded frames are unused.
+        batch = dict(weights=torch.zeros(2, 2, 2), source=torch.zeros(2, dtype=torch.long),
+                     lengths=torch.tensor([3, 2]), pi=torch.zeros(2, 3, 2, dtype=torch.long),
+                     reached=torch.ones(2, 3, 2, dtype=torch.bool), d=torch.zeros(2, 3, 2))
+        batch["d"][0, 1:, 1] = torch.tensor([12., 7.])
+        log = training.ExchangeLog()
+        for i, (other, impossible) in enumerate([(9., 0), (7., 0), (4., 1)], 1):
+            batch["d"][1, 1, 1] = other
+            counts = FordExchange.plan(batch, 2, 1., torch.Generator().manual_seed(0)).counts
+            self.assertEqual((counts["applied"], counts["finite_above_current"],
+                              counts["finite_below_current"], counts["finite_below_final"]), (2, 1, 1, impossible))
+            log.add(i, 1, counts)
+        batch["reached"][1, 1, 1] = False
+        counts = FordExchange.plan(batch, 2, 1., torch.Generator().manual_seed(0)).counts
+        self.assertEqual((counts["reach_changed"], counts["finite_distance_changed"], counts["finite_below_final"]), (2, 0, 0))
+        log.add(4, 1, counts)
+        log.add(5, 1, FordExchange.plan(batch, 2, 0., torch.Generator().manual_seed(0)).counts)
+        for totals in (log.total, log.rounds[1], log.windows[1]):
+            self.assertEqual((totals["batches"], totals["clean_batches"], totals["examples"], totals["applied_slots"]), (5, 1, 10, 8))
+
     def test_ford_oracle_and_boundary_do_not_depend_on_model_readout(self):
         from author_c.graph_models import make_model
         from graph_tasks.model import ModelConfig
