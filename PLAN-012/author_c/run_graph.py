@@ -19,6 +19,12 @@ from graph_tasks.model import ModelConfig
 
 COLOR_SPLITS = {"train": "3COL_100_Train", "val": "3COL_100_Eval", "test": "3COL_150_Eval"}
 
+# Bellman–Ford follows Mind the Gap, Appendix A, Table 8 (node Loop adaptation).
+TRAIN_DEFAULTS = {
+    "bellman-ford": dict(width=128, heads=1, layers=1, steps=10000, batch_size=32, lr=1e-4, rounds=16),
+    "3color": dict(width=64, heads=4, layers=1, batch_size=16, lr=1e-3, rounds=25),
+}
+
 
 def dataset(task, split, directory):
     if task == "bellman-ford":
@@ -70,19 +76,19 @@ def main():
     train = commands.add_parser("train")
     train.add_argument("--task", required=True, choices=("bellman-ford", "3color"))
     train.add_argument("--output", type=Path, required=True)
-    train.add_argument("--width", type=positive, default=64)
-    train.add_argument("--heads", type=positive, default=4)
-    train.add_argument("--layers", type=positive, default=1)
-    train.add_argument("--steps", type=positive, required=True)
+    train.add_argument("--width", type=positive)
+    train.add_argument("--heads", type=positive)
+    train.add_argument("--layers", type=positive)
+    train.add_argument("--steps", type=positive)
     train.add_argument("--seed", type=int, default=17)
-    train.add_argument("--lr", type=float, default=.001)
+    train.add_argument("--lr", type=float)
     test = commands.add_parser("eval")
     test.add_argument("checkpoint", type=Path)
     test.add_argument("--split", choices=("val", "test"), default="val")
     for p in (train, test):
         p.add_argument("--data-dir", type=Path)
         p.add_argument("--rounds", type=positive)
-        p.add_argument("--batch-size", type=positive, default=16)
+        p.add_argument("--batch-size", type=positive, default=None if p is train else 16)
         p.add_argument("--device", default="cpu")
     args = parser.parse_args()
     if args.command == "eval":
@@ -96,6 +102,11 @@ def main():
         print(json.dumps(dict(task=task, split=args.split, rounds=rounds, training="normal",
                               perturbation="none", **metrics)))
         return
+    for name, value in TRAIN_DEFAULTS[args.task].items():
+        if getattr(args, name) is None:
+            setattr(args, name, value)
+    if args.steps is None:
+        parser.error("--steps is required for 3color")
     if not math.isfinite(args.lr) or args.lr <= 0:
         parser.error("Expected a finite positive learning rate.")
     if args.output.exists():
@@ -106,16 +117,20 @@ def main():
     cfg = ModelConfig(width=args.width, heads=args.heads, layers=args.layers)
     cfg.validate()
     model = make_model(args.task, cfg).to(args.device)
-    opt = torch.optim.AdamW(model.parameters(), lr=args.lr)
+    ford = args.task == "bellman-ford"
+    opt = (torch.optim.Adam if ford else torch.optim.AdamW)(model.parameters(), lr=args.lr)
     data = dataset(args.task, "train", args.data_dir)
-    rounds = args.rounds or (16 if args.task == "bellman-ford" else 25)
+    rounds = args.rounds
     args.output.mkdir(parents=True, exist_ok=False)
     for step in range(1, args.steps + 1):
         indices = torch.randint(len(data), (args.batch_size,), generator=draw).tolist()
         loss, _ = execute(model, args.task, data.batch(indices, args.device), rounds, priority)
         opt.zero_grad(set_to_none=True)
         loss.backward()
-        norm = torch.stack([p.grad.detach().norm() for p in model.parameters() if p.grad is not None]).norm()
+        if ford:
+            norm = torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        else:
+            norm = torch.stack([p.grad.detach().norm() for p in model.parameters() if p.grad is not None]).norm()
         if not torch.isfinite(loss) or not torch.isfinite(norm):
             raise FloatingPointError(f"Nonfinite loss or gradient at step {step}")
         opt.step()
@@ -124,6 +139,8 @@ def main():
     settings = dict(task=args.task, config=asdict(cfg), rounds=rounds, steps=args.steps, seed=args.seed,
                     batch_size=args.batch_size, lr=args.lr, training="normal",
                     source="CLRS-30" if args.task == "bellman-ford" else COLOR_SPLITS["train"],
+                    optimizer=type(opt).__name__, weight_decay=opt.param_groups[0]["weight_decay"],
+                    grad_clip_norm=1.0 if ford else None, lr_schedule="constant",
                     training_graphs=len(data), last_loss=loss.item(), last_grad_norm=norm.item())
     target = args.output / "model.pt"
     partial = target.with_suffix(".pt.partial")

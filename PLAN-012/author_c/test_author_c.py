@@ -1,15 +1,48 @@
+import math
+import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 import torch
 
 from author_c.graph_data import BellmanFord
 from author_c.graph_models import color_step, ford_step, make_model
+from beyond_tasks import run as sequence_run
 from graph_tasks.model import ModelConfig
 
 
 class AuthorC(unittest.TestCase):
+    def test_mr_schedule_starts_at_full_length_and_preserves_old_defaults(self):
+        base = ["run.py", "train", "--task", "fsc-s16-f8-a100"]
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / "ckpt"
+            cli = base + ["--output", str(output)]
+            for source, expected in [("authors", (100000, 64, 1e-4)), ("plan012", (12000, 32, 3e-4))]:
+                with patch.object(sys, "argv", cli + ["--task-source", source]), \
+                     patch.object(sequence_run, "train", return_value={}) as train, patch("builtins.print"):
+                    sequence_run.main()
+                    args = train.call_args.args[0]
+                    self.assertEqual((args.steps, args.batch_size, args.lr), expected)
+
+            lrs = []
+            def record_update(optimizer):
+                lrs.append(optimizer.param_groups[0]["lr"])
+
+            cli += ["--task-source", "authors", "--steps", "6", "--batch-size", "2",
+                    "--width", "8", "--layers", "1", "--max-length", "4", "--curriculum-every", "2"]
+            with patch.object(sys, "argv", cli), patch.object(torch.optim.AdamW, "step", record_update), \
+                 patch("builtins.print"):
+                sequence_run.main()
+            # First two updates use cap 3; the four cap-4 updates span one cosine decay.
+            expected = [1e-4, 1e-4] + [1e-4 * (1 + math.cos(math.pi * k / 4)) / 2 for k in range(4)]
+            np.testing.assert_allclose(lrs, expected)
+            saved = torch.load(output / "model.pt", weights_only=True)
+            self.assertEqual(saved["summary"]["lr_after_training"], 0)
+            self.assertEqual(saved["settings"]["grad_clip_norm"], 1)
+
     def test_clrs_splits_and_final_trace(self):
         root = Path(__file__).with_name("clrs30")
         for split, b, n in [("train", 1000, 16), ("val", 32, 16), ("test", 32, 64)]:

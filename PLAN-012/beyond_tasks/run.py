@@ -76,7 +76,8 @@ def score(model, world, length, budgets, batches, batch_size, rng, device, *, tr
 
 def train(args):
     dirty = args.training == "self_correction"
-    if args.task_source == "authors" and (dirty or args.mode != "mr"):
+    author_mr = args.task_source == "authors"
+    if author_mr and (dirty or args.mode != "mr"):
         raise ValueError("The author-task entry is the clean MR baseline.")
     if dirty and (args.mode != "mr" or args.batch_size < 2):
         raise ValueError("Self-correction requires MR and batch size >= 2.")
@@ -105,6 +106,11 @@ def train(args):
     cfg = ModelConfig(args.mode, args.width, args.heads, args.layers)
     model = BeyondLoop(world.symbols, cfg).to(args.device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
+    curriculum_steps = (args.max_length - args.start_length) * args.curriculum_every
+    scheduler = None
+    if author_mr and args.steps > curriculum_steps:
+        scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+            optimizer, T_max=args.steps - curriculum_steps, eta_min=0.0)
     cap = args.start_length
     longest_seen = 0
     for step in range(1, args.steps + 1):
@@ -140,12 +146,18 @@ def train(args):
         if not torch.isfinite(loss):
             raise FloatingPointError(f"Nonfinite loss at step {step}")
         loss.backward()
-        grads = [p.grad.detach().norm() for p in model.parameters() if p.grad is not None]
-        grad_norm = float(torch.stack(grads).norm())
+        if author_mr:
+            grad_norm = float(torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0))
+        else:
+            grads = [p.grad.detach().norm() for p in model.parameters() if p.grad is not None]
+            grad_norm = float(torch.stack(grads).norm())
         if not math.isfinite(grad_norm):
             raise FloatingPointError(f"Nonfinite gradient at step {step}")
         max_grad_norm = max(max_grad_norm, grad_norm)
+        last_update_lr = optimizer.param_groups[0]["lr"]
         optimizer.step()
+        if scheduler is not None and cap == args.max_length:
+            scheduler.step()
         if cap < args.max_length and step < args.steps:
             if cfg.mode == "mr" and step % args.curriculum_every == 0:
                 cap += 1
@@ -155,7 +167,11 @@ def train(args):
                     cap += 1
 
     settings = {k: v for k, v in vars(args).items() if k not in ("command", "output")}
+    settings.update(optimizer="AdamW", weight_decay=0.01,
+                    grad_clip_norm=1.0 if author_mr else None,
+                    lr_schedule="cosine_at_max_length" if author_mr else "constant")
     summary = dict(last_loss=loss.item(), curriculum_cap=cap, max_length_seen=longest_seen, steps=args.steps,
+                   last_update_lr=last_update_lr, lr_after_training=optimizer.param_groups[0]["lr"],
                    last_grad_norm=grad_norm, max_grad_norm=max_grad_norm, interventions=dict(dose),
                    avg_remaining_rounds=dose["remaining_rounds_sum"]/dose["applied"] if dose["applied"] else None,
                    by_round={k: dict(v) for k, v in dose_by_round.items()},
@@ -217,8 +233,8 @@ def main():
     fit.add_argument("--width", type=positive, default=256)
     fit.add_argument("--heads", type=positive, default=2)
     fit.add_argument("--layers", type=positive, default=3)
-    fit.add_argument("--steps", type=positive, default=12000)
-    fit.add_argument("--lr", type=float, default=3e-4)
+    fit.add_argument("--steps", type=positive, help="Defaults: authors 100000, plan012 12000.")
+    fit.add_argument("--lr", type=float, help="Defaults: authors 1e-4, plan012 3e-4.")
     fit.add_argument("--seed", type=int, default=17)
     fit.add_argument("--world-seed", type=int, default=42)
     fit.add_argument("--start-length", type=positive, default=3)
@@ -247,12 +263,21 @@ def main():
     diagnostic.add_argument("--split", choices=("dev", "test"), default="dev")
     diagnostic.add_argument("--batches", type=positive, default=8)
     for cmd in (fit, test, diagnostic):
-        cmd.add_argument("--batch-size", type=positive, default=32)
+        cmd.add_argument("--batch-size", type=positive, default=None if cmd is fit else 32,
+                         help="Training defaults: authors 64, plan012 32. Evaluation default: 32.")
         cmd.add_argument("--device", default="cpu")
     args = parser.parse_args()
     if args.command == "list":
         print("\n".join(PRESETS))
     else:
+        if args.command == "train":
+            author_mr = args.task_source == "authors"
+            if args.steps is None:
+                args.steps = 100000 if author_mr else 12000
+            if args.lr is None:
+                args.lr = 1e-4 if author_mr else 3e-4
+            if args.batch_size is None:
+                args.batch_size = 64 if author_mr else 32
         report = train(args) if args.command == "train" else evaluate(args)
         print(json.dumps(report, allow_nan=False))
 
