@@ -18,6 +18,10 @@ from beyond_tasks.model import BeyondLoop, ModelConfig
 from beyond_tasks.tasks import World
 from beyond_tasks.intervention import MRExchange, candidate_pairs
 from beyond_tasks.probe import probe
+from author_c.training import recorded_run
+
+
+SPLIT_SEEDS = {"dev": 31000019, "test": 41000029}
 
 
 def positive(text):
@@ -28,10 +32,11 @@ def positive(text):
 
 
 @torch.no_grad()
-def score(model, world, length, budgets, batches, batch_size, rng, device, *, trajectory=False):
+def score(model, world, length, budgets, batches, batch_size, rng, device, *, trajectory=False, with_loss=False):
     """Every budget is evaluated on exactly the same queries."""
     model.eval()
     correct = [0] * len(budgets)
+    loss_sums = [0.] * len(budgets)
     paths = [Counter() for _ in budgets]
     lengths = torch.full((batch_size,), length, dtype=torch.long)
     device_lengths = lengths.to(device)
@@ -58,10 +63,15 @@ def score(model, world, length, budgets, batches, batch_size, rng, device, *, tr
             else:
                 logits = model(tokens, device_lengths, rounds)
             correct[i] += int((logits.argmax(-1) == answers).sum())
+            if with_loss:
+                loss_sums[i] += F.cross_entropy(logits, answers, reduction="sum").item()
     total = batches * batch_size
     output = [{"length": length, "hops": length - 1, "rounds": length if r is None else r,
              "correct": hits, "examples": total, "accuracy": hits / total}
             for r, hits in zip(budgets, correct)]
+    if with_loss:
+        for row, loss_sum in zip(output, loss_sums):
+            row["answer_cross_entropy"] = loss_sum / total
     if trajectory:
         for row, path in zip(output, paths):
             t = row["rounds"]
@@ -75,6 +85,23 @@ def score(model, world, length, budgets, batches, batch_size, rng, device, *, tr
 
 
 def train(args):
+    if args.command == "resume" or args.task_source == "authors":
+        with recorded_run(args, "mr") as (settings, run):
+            if run.step == settings.steps:
+                return {"checkpoint": str(settings.output / "model.pt"), **run.saved["summary"]}
+            return train_loop(settings, run)
+    return train_loop(args)
+
+
+def milestone_validation(model, world, device):
+    rows = []
+    for length in (6, 12, 16):
+        rng = torch.Generator().manual_seed(SPLIT_SEEDS["dev"] + length)
+        rows.extend(score(model, world, length, [None], 8, 32, rng, device, with_loss=True))
+    return dict(split="dev", split_seed=SPLIT_SEEDS["dev"], batch_size=32, batches=8, results=rows)
+
+
+def train_loop(args, run=None):
     dirty = args.training == "self_correction"
     author_mr = args.task_source == "authors"
     if author_mr and (dirty or args.mode != "mr"):
@@ -91,7 +118,7 @@ def train(args):
         raise ValueError("Require 2 <= start-length <= max-length")
     if not math.isfinite(args.lr) or args.lr <= 0 or not 0 < args.threshold <= 1:
         raise ValueError("Expected a positive learning rate and a threshold in (0, 1].")
-    if args.output.exists():
+    if run is None and args.output.exists():
         raise FileExistsError(f"Choose a new output directory: {args.output}")
     torch.manual_seed(args.seed)
     data = torch.Generator().manual_seed(args.seed)
@@ -102,7 +129,8 @@ def train(args):
     dose_by_round = defaultdict(Counter)
     dose_by_training_window = defaultdict(Counter)
     max_grad_norm = 0.
-    world = make_world(args.task, args.world_seed, args.task_source)
+    saved = run.saved if run else None
+    world = World(**saved["world"]) if saved else make_world(args.task, args.world_seed, args.task_source)
     cfg = ModelConfig(args.mode, args.width, args.heads, args.layers)
     model = BeyondLoop(world.symbols, cfg).to(args.device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
@@ -113,8 +141,19 @@ def train(args):
             optimizer, T_max=args.steps - curriculum_steps, eta_min=0.0)
     cap = args.start_length
     longest_seen = 0
-    for step in range(1, args.steps + 1):
+    generators = dict(data=data, schedule=schedule, validation=validation, noise=noise)
+    if saved:
+        run.restore(model, optimizer, scheduler, generators)
+        cap = saved["summary"]["curriculum_cap"]
+        longest_seen = saved["summary"]["max_length_seen"]
+        max_grad_norm = saved["summary"]["max_grad_norm"]
+    settings = {k: v for k, v in vars(args).items() if k not in ("command", "output")}
+    settings.update(optimizer="AdamW", weight_decay=0.01,
+                    grad_clip_norm=1.0 if author_mr else None,
+                    lr_schedule="cosine_at_max_length" if author_mr else "constant")
+    for step in range((run.step if run else 0) + 1, args.steps + 1):
         model.train()
+        used_cap = cap
         lengths = torch.randint(2, cap + 1, (args.batch_size,), generator=data)
         longest_seen = max(longest_seen, int(lengths.max()))
         batch = world.sample(lengths, data)
@@ -166,23 +205,32 @@ def train(args):
                 if gate[0]["accuracy"] >= args.threshold:
                     cap += 1
 
-    settings = {k: v for k, v in vars(args).items() if k not in ("command", "output")}
-    settings.update(optimizer="AdamW", weight_decay=0.01,
-                    grad_clip_norm=1.0 if author_mr else None,
-                    lr_schedule="cosine_at_max_length" if author_mr else "constant")
-    summary = dict(last_loss=loss.item(), curriculum_cap=cap, max_length_seen=longest_seen, steps=args.steps,
-                   last_update_lr=last_update_lr, lr_after_training=optimizer.param_groups[0]["lr"],
-                   last_grad_norm=grad_norm, max_grad_norm=max_grad_norm, interventions=dict(dose),
-                   avg_remaining_rounds=dose["remaining_rounds_sum"]/dose["applied"] if dose["applied"] else None,
-                   by_round={k: dict(v) for k, v in dose_by_round.items()},
-                   by_training_window={k: dict(v) for k, v in dose_by_training_window.items()},
-                   candidate_pairs=dict(pair_counts))
-    checkpoint = {"task": args.task, "world": asdict(world), "config": asdict(cfg),
-                  "model": model.state_dict(), "settings": settings, "summary": summary}
-    args.output.mkdir(parents=True, exist_ok=False)
-    partial = args.output / "model.pt.partial"
-    torch.save(checkpoint, partial)
-    partial.replace(args.output / "model.pt")
+        if run:
+            run.observe(loss.item(), grad_norm, last_update_lr)
+            if step % 100 == 0:
+                print(f"step {step} loss {loss.item():.5f} cap {used_cap} lr {last_update_lr:.5g}",
+                      file=sys.stderr, flush=True)
+        if step != args.steps and (run is None or not run.due(step)):
+            continue
+        summary = dict(last_loss=loss.item(), curriculum_cap=cap, max_length_seen=longest_seen, steps=step,
+                       last_update_lr=last_update_lr, lr_after_training=optimizer.param_groups[0]["lr"],
+                       last_grad_norm=grad_norm, max_grad_norm=max_grad_norm, interventions=dict(dose),
+                       avg_remaining_rounds=dose["remaining_rounds_sum"]/dose["applied"] if dose["applied"] else None,
+                       by_round={k: dict(v) for k, v in dose_by_round.items()},
+                       by_training_window={k: dict(v) for k, v in dose_by_training_window.items()},
+                       candidate_pairs=dict(pair_counts))
+        checkpoint = {"task": args.task, "world": asdict(world), "config": asdict(cfg),
+                      "model": model.state_dict(), "settings": settings, "summary": summary}
+        if run:
+            run.record(step, checkpoint, model, optimizer, scheduler, generators,
+                       lambda: milestone_validation(model, world, args.device),
+                       curriculum_cap_used=used_cap, curriculum_cap_next=cap, max_length_seen=longest_seen,
+                       last_update_lr=last_update_lr, last_loss=loss.item(), last_grad_norm=grad_norm)
+        else:
+            args.output.mkdir(parents=True, exist_ok=False)
+            partial = args.output / "model.pt.partial"
+            torch.save(checkpoint, partial)
+            partial.replace(args.output / "model.pt")
     return {"checkpoint": str(args.output / "model.pt"), "source": world.source, **summary}
 
 
@@ -199,11 +247,11 @@ def evaluate(args):
                     training_requires_decoded=saved["settings"].get("require_decoded", True)))
     budgets = args.rounds or ([None] if cfg.mode == "mr" else [8])
     results = []
-    base_seed = {"dev": 31000019, "test": 41000029}[args.split]
+    base_seed = SPLIT_SEEDS[args.split]
     for length in args.lengths:
         rng = torch.Generator().manual_seed(base_seed + length)
         results.extend(score(model, world, length, budgets, args.batches, args.batch_size, rng, args.device,
-                             trajectory=args.trajectory))
+                             trajectory=args.trajectory, with_loss=True))
     return {"task": saved["task"], "model": cfg.mode, "source": world.source, "world_seed": saved["settings"]["world_seed"],
             "train_max_length_seen": saved["summary"]["max_length_seen"], "split": args.split,
             "split_seed": base_seed, "batch_size": args.batch_size, "probe": "clean",
@@ -230,6 +278,7 @@ def main():
     fit.add_argument("--require-decoded", action=argparse.BooleanOptionalAction, default=True,
                      help="Require both native readouts to match their reference prefix. Disable for oracle-only pairing.")
     fit.add_argument("--output", type=Path, required=True, help="New checkpoint directory")
+    fit.add_argument("--record-every", type=positive, default=5000, help="Clean author MR validation/snapshot interval")
     fit.add_argument("--width", type=positive, default=256)
     fit.add_argument("--heads", type=positive, default=2)
     fit.add_argument("--layers", type=positive, default=3)
@@ -243,6 +292,9 @@ def main():
     fit.add_argument("--check-every", type=positive, default=100, help="DR steps between curriculum checks")
     fit.add_argument("--check-batches", type=positive, default=4)
     fit.add_argument("--threshold", type=float, default=0.95)
+    resume = commands.add_parser("resume", help="Continue an author MR run from its latest complete snapshot")
+    resume.add_argument("output", type=Path)
+    resume.add_argument("--device", help="Defaults to the device recorded when the run started")
     test = commands.add_parser("eval")
     test.add_argument("checkpoint", type=Path)
     test.add_argument("--lengths", nargs="+", type=positive, required=True)
@@ -278,7 +330,7 @@ def main():
                 args.lr = 1e-4 if author_mr else 3e-4
             if args.batch_size is None:
                 args.batch_size = 64 if author_mr else 32
-        report = train(args) if args.command == "train" else evaluate(args)
+        report = train(args) if args.command in ("train", "resume") else evaluate(args)
         print(json.dumps(report, allow_nan=False))
 
 
