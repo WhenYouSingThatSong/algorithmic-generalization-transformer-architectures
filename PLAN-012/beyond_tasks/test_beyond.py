@@ -31,6 +31,19 @@ class BeyondTests(unittest.TestCase):
         self.assertEqual(changed[:, 1].argmax(-1).tolist(), [5, 4])
         self.assertEqual(state[:, 1].argmax(-1).tolist(), [4, 5])
 
+    def test_oracle_exchange_still_applies_with_identical_wrong_native_predictions(self):
+        q = Batch(torch.tensor([[1, 3, 4], [2, 2, 2]]), torch.tensor([3, 3]),
+                  torch.tensor([[1, 4, 6], [2, 5, 0]]))
+        pool, _ = candidate_pairs(make_world("poly-11", 1), q, 1)
+        state = torch.arange(2 * 4 * 11.).reshape(2, 4, 11)
+        event = MRExchange(q, 1, "prefix_pos", 1, pool, 1., torch.Generator().manual_seed(9),
+                           require_decoded=False, observe_readout=True)
+        written = event.apply(state, q.lengths, torch.zeros_like)
+        self.assertEqual(event.counts["applied"], 2)
+        for key in ("readout_different", "recipient_readout_correct", "donor_readout_correct"):
+            self.assertEqual(event.counts[key], 0)
+        torch.testing.assert_close(written[:, 1], state[:, 1].flip(0))
+
     def test_matched_and_fixed_budgets_protect_completed_examples(self):
         world = make_world("poly-11", 1)
         q = world.sample(torch.tensor([3, 3, 5, 5]), torch.Generator().manual_seed(6))

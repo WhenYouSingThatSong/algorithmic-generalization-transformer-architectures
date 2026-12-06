@@ -1,5 +1,6 @@
-"""Progress records and restartable snapshots for the four clean author-task runs."""
+"""Progress records and restartable snapshots for the four author-task runs."""
 from argparse import Namespace
+from collections import Counter, defaultdict
 from contextlib import contextmanager
 from datetime import datetime, timezone
 import json
@@ -11,6 +12,27 @@ import time
 
 import numpy as np
 import torch
+
+
+class ExchangeLog:
+    """Dose by round and by 100 optimizer updates, preserved across restarts."""
+    def __init__(self, saved=None):
+        saved = saved or {}
+        self.total = Counter(saved.get("interventions", {}))
+        self.rounds = defaultdict(Counter, {k: Counter(v) for k, v in saved.get("by_round", {}).items()})
+        self.windows = defaultdict(Counter, {k: Counter(v) for k, v in saved.get("by_training_window", {}).items()})
+
+    def add(self, step, boundary, counts):
+        self.total.update(counts)
+        self.rounds[boundary].update(counts)
+        self.windows[(step - 1) // 100 * 100 + 1].update(counts)
+
+    def report(self):
+        n = self.total["applied"]
+        return dict(interventions=dict(self.total),
+                    avg_remaining_rounds=self.total["remaining_rounds_sum"] / n if n else None,
+                    by_round={k: dict(v) for k, v in self.rounds.items()},
+                    by_training_window={k: dict(v) for k, v in self.windows.items()})
 
 
 def utc_now():

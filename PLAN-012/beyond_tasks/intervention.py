@@ -44,7 +44,7 @@ def candidate_pairs(world, batch, step, *, three=False, same_state=False):
 class MRExchange:
     """One boundary per batch. All donors are read before any recipient is overwritten."""
     def __init__(self, batch, step, site, after_round, candidates, probability, rng, *,
-                 mode="semantic_swap", require_decoded=False, noise_scale=1.0, position=None):
+                 mode="semantic_swap", require_decoded=False, noise_scale=1.0, position=None, observe_readout=False):
         if step < 1 or after_round < 1 or not 0 <= probability <= 1 or noise_scale < 0:
             raise ValueError("Invalid exchange boundary, reference step, probability or noise scale.")
         if site not in ("eq", "prefix_pos", "prefix_slice"):
@@ -58,6 +58,7 @@ class MRExchange:
         self.after_round, self.candidates = after_round, candidates
         self.probability, self.rng = probability, rng
         self.mode, self.require_decoded, self.noise_scale = mode, require_decoded, noise_scale
+        self.observe_readout = observe_readout
         self.counts = Counter(examples=len(batch.lengths), active=0, requested=0, available=0,
                               applied=0, applied_slots=0, remaining_rounds_sum=0)
         self.rows = torch.empty(0, dtype=torch.long)
@@ -89,6 +90,14 @@ class MRExchange:
         if not selected:
             return state
         rows, donors = self.rows.to(state.device), self.donors.to(state.device)
+        if self.observe_readout:
+            with torch.no_grad():
+                addr = pos.to(state.device)
+                predicted = readout(state[torch.arange(len(pos), device=state.device), addr]).argmax(-1).cpu()
+                ref = self.batch.trace[:, self.step]
+                self.counts.update(recipient_readout_correct=int((predicted[self.rows] == ref[self.rows]).sum()),
+                                   donor_readout_correct=int((predicted[self.donors] == ref[self.donors]).sum()),
+                                   readout_different=int((predicted[self.rows] != predicted[self.donors]).sum()))
         if self.site == "prefix_slice":
             positions = torch.arange(self.position + 1, device=state.device)[None, :]
             rows, donors = rows[:, None], donors[:, None]

@@ -1,6 +1,6 @@
 """Train a loop, evaluate clean length generalization, or probe MR state exchange."""
 import argparse
-from collections import Counter, defaultdict
+from collections import Counter
 from dataclasses import asdict
 import json
 import math
@@ -18,7 +18,7 @@ from beyond_tasks.model import BeyondLoop, ModelConfig
 from beyond_tasks.tasks import World
 from beyond_tasks.intervention import MRExchange, candidate_pairs
 from beyond_tasks.probe import probe
-from author_c.training import recorded_run
+from author_c.training import ExchangeLog, recorded_run
 
 
 SPLIT_SEEDS = {"dev": 31000019, "test": 41000029}
@@ -104,8 +104,11 @@ def milestone_validation(model, world, device):
 def train_loop(args, run=None):
     dirty = args.training == "self_correction"
     author_mr = args.task_source == "authors"
-    if author_mr and (dirty or args.mode != "mr"):
-        raise ValueError("The author-task entry is the clean MR baseline.")
+    if author_mr and args.mode != "mr":
+        raise ValueError("The author-task entry uses MR.")
+    if author_mr and dirty and (args.require_decoded or args.swap_mode != "semantic_swap"
+                                or args.site != "prefix_pos" or args.position not in (None, args.prefix_step)):
+        raise ValueError("Author D swaps the oracle-mismatched prefix position without a native-readout filter.")
     if dirty and (args.mode != "mr" or args.batch_size < 2):
         raise ValueError("Self-correction requires MR and batch size >= 2.")
     if not 0 <= args.swap_probability <= 1 or not math.isfinite(args.noise_scale) or args.noise_scale < 0:
@@ -125,11 +128,11 @@ def train_loop(args, run=None):
     schedule = torch.Generator().manual_seed(args.seed + 1)
     validation = torch.Generator().manual_seed(args.seed + 2)
     noise = torch.Generator().manual_seed(args.seed + 3)
-    dose, pair_counts = Counter(), Counter()
-    dose_by_round = defaultdict(Counter)
-    dose_by_training_window = defaultdict(Counter)
     max_grad_norm = 0.
     saved = run.saved if run else None
+    previous = saved["summary"] if saved else {}
+    dose = ExchangeLog(previous)
+    pair_counts = Counter(previous.get("candidate_pairs", {}))
     world = World(**saved["world"]) if saved else make_world(args.task, args.world_seed, args.task_source)
     cfg = ModelConfig(args.mode, args.width, args.heads, args.layers)
     model = BeyondLoop(world.symbols, cfg).to(args.device)
@@ -175,12 +178,10 @@ def train_loop(args, run=None):
             pair_counts.update(counts)
             event = MRExchange(batch, args.prefix_step, args.site, boundary, candidates, args.swap_probability,
                                noise, mode=args.swap_mode, require_decoded=args.require_decoded,
-                               noise_scale=args.noise_scale, position=args.position)
+                               noise_scale=args.noise_scale, position=args.position, observe_readout=author_mr)
         logits = model(batch.tokens.to(args.device), lengths.to(args.device), rounds, intervention=event)
         if event is not None:
-            dose.update(event.counts)
-            dose_by_round[boundary].update(event.counts)
-            dose_by_training_window[(step - 1) // 100 * 100 + 1].update(event.counts)
+            dose.add(step, boundary, event.counts)
         loss = F.cross_entropy(logits, batch.answers.to(args.device))
         if not torch.isfinite(loss):
             raise FloatingPointError(f"Nonfinite loss at step {step}")
@@ -210,21 +211,22 @@ def train_loop(args, run=None):
             if step % 100 == 0:
                 print(f"step {step} loss {loss.item():.5f} cap {used_cap} lr {last_update_lr:.5g}",
                       file=sys.stderr, flush=True)
+                if dirty:
+                    print(json.dumps(dict(step=step, last_100=dict(dose.windows[step - 99]))),
+                          file=sys.stderr, flush=True)
         if step != args.steps and (run is None or not run.due(step)):
             continue
         summary = dict(last_loss=loss.item(), curriculum_cap=cap, max_length_seen=longest_seen, steps=step,
                        last_update_lr=last_update_lr, lr_after_training=optimizer.param_groups[0]["lr"],
-                       last_grad_norm=grad_norm, max_grad_norm=max_grad_norm, interventions=dict(dose),
-                       avg_remaining_rounds=dose["remaining_rounds_sum"]/dose["applied"] if dose["applied"] else None,
-                       by_round={k: dict(v) for k, v in dose_by_round.items()},
-                       by_training_window={k: dict(v) for k, v in dose_by_training_window.items()},
-                       candidate_pairs=dict(pair_counts))
+                       last_grad_norm=grad_norm, max_grad_norm=max_grad_norm,
+                       **dose.report(), candidate_pairs=dict(pair_counts))
         checkpoint = {"task": args.task, "world": asdict(world), "config": asdict(cfg),
                       "model": model.state_dict(), "settings": settings, "summary": summary}
         if run:
             run.record(step, checkpoint, model, optimizer, scheduler, generators,
                        lambda: milestone_validation(model, world, args.device),
                        curriculum_cap_used=used_cap, curriculum_cap_next=cap, max_length_seen=longest_seen,
+                       **({"interventions_cumulative": dict(dose.total)} if dirty else {}),
                        last_update_lr=last_update_lr, last_loss=loss.item(), last_grad_norm=grad_norm)
         else:
             args.output.mkdir(parents=True, exist_ok=False)
@@ -243,7 +245,8 @@ def evaluate(args):
     model = BeyondLoop(world.symbols, cfg).to(args.device)
     model.load_state_dict(saved["model"])
     if args.command == "probe":
-        return dict(task=saved["task"], **probe(model, world, args, saved["summary"]["max_length_seen"], args.device,
+        return dict(task=saved["task"], training=saved["settings"].get("training", "normal"),
+                    **probe(model, world, args, saved["summary"]["max_length_seen"], args.device,
                     training_requires_decoded=saved["settings"].get("require_decoded", True)))
     budgets = args.rounds or ([None] if cfg.mode == "mr" else [8])
     results = []
@@ -252,7 +255,9 @@ def evaluate(args):
         rng = torch.Generator().manual_seed(base_seed + length)
         results.extend(score(model, world, length, budgets, args.batches, args.batch_size, rng, args.device,
                              trajectory=args.trajectory, with_loss=True))
-    return {"task": saved["task"], "model": cfg.mode, "source": world.source, "world_seed": saved["settings"]["world_seed"],
+    return {"task": saved["task"], "model": cfg.mode, "source": world.source,
+            "training": saved["settings"].get("training", "normal"),
+            "world_seed": saved["settings"]["world_seed"],
             "train_max_length_seen": saved["summary"]["max_length_seen"], "split": args.split,
             "split_seed": base_seed, "batch_size": args.batch_size, "probe": "clean",
             "perturbation": {"mode": "none"}, "results": results}
@@ -275,7 +280,7 @@ def main():
     fit.add_argument("--timing", choices=("random", "mid", "late"), default="random")
     fit.add_argument("--swap-mode", choices=("semantic_swap", "same_state_swap", "gaussian_noise"), default="semantic_swap")
     fit.add_argument("--noise-scale", type=float, default=1.)
-    fit.add_argument("--require-decoded", action=argparse.BooleanOptionalAction, default=True,
+    fit.add_argument("--require-decoded", action=argparse.BooleanOptionalAction, default=None,
                      help="Require both native readouts to match their reference prefix. Disable for oracle-only pairing.")
     fit.add_argument("--output", type=Path, required=True, help="New checkpoint directory")
     fit.add_argument("--record-every", type=positive, default=5000, help="Clean author MR validation/snapshot interval")
@@ -324,6 +329,8 @@ def main():
     else:
         if args.command == "train":
             author_mr = args.task_source == "authors"
+            if args.require_decoded is None:
+                args.require_decoded = not (author_mr and args.training == "self_correction")
             if args.steps is None:
                 args.steps = 100000 if author_mr else 12000
             if args.lr is None:

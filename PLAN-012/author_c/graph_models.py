@@ -28,7 +28,7 @@ class FordLoop(NeighborhoodBlock):
         self.distance = nn.Linear(d, 1)
         self.reached = nn.Linear(d, 1)
 
-    def forward(self, batch, rounds):
+    def forward(self, batch, rounds, intervention=None):
         w = batch["weights"]
         b, n, _ = w.shape
         idx = torch.arange(n, device=w.device).expand(b, n)
@@ -42,7 +42,7 @@ class FordLoop(NeighborhoodBlock):
         bias = self.edge_score(w[..., None]).squeeze(-1)
         h = torch.zeros_like(inputs)
         pointers, distances, masks = [], [], []
-        for _ in range(rounds):
+        for t in range(1, rounds + 1):
             h = self.local_update(graph, h + inputs, edge, pad)
             for block in self.extra:
                 h = block.local_update(graph, h, edge, pad)
@@ -50,11 +50,13 @@ class FordLoop(NeighborhoodBlock):
             pointers.append(scores.masked_fill(~legal, torch.finfo(scores.dtype).min))
             distances.append(self.distance(h).squeeze(-1))
             masks.append(self.reached(h).squeeze(-1))
+            if intervention is not None and t == intervention.after_round:
+                h = intervention.apply(h, pointers[-1])
         return torch.stack(pointers), torch.stack(distances), torch.stack(masks)
 
 
-def ford_step(model, batch, rounds):
-    pointers, distances, reach = model(batch, rounds)
+def ford_step(model, batch, rounds, intervention=None):
+    pointers, distances, reach = model(batch, rounds, intervention=intervention)
     # Hint zero describes the initial state; the first write is after one relaxation.
     last = batch["lengths"].long() - 1
     tick = torch.arange(1, rounds + 1, device=last.device)[:, None].minimum(last)

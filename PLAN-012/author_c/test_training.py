@@ -11,6 +11,7 @@ from unittest.mock import patch
 import torch
 
 from author_c import run_graph, training
+from author_c.ford_exchange import FordExchange
 from beyond_tasks import run as mr
 
 
@@ -70,6 +71,11 @@ class Restart(unittest.TestCase):
             self.assert_state_equal(a["model"], b["model"])
             self.assert_state_equal(a["training_state"], b["training_state"])
             self.assertEqual(a["history"][-1]["validation"], b["history"][-1]["validation"])
+            if "--training" in args:
+                self.assertGreater(history[-1]["interventions_cumulative"]["applied"], 0)
+                self.assertEqual(history[-1]["interventions_cumulative"]["examples"], 10)
+                for field in ("interventions", "by_round", "by_training_window"):
+                    self.assertEqual(a.get("summary", a)[field], b.get("summary", b)[field])
             if entry is mr:
                 self.assertEqual(a["summary"], b["summary"])
                 self.assertEqual(history[0]["curriculum_cap_used"], 4)
@@ -100,6 +106,40 @@ class Restart(unittest.TestCase):
 
     def test_ford_checkpoints_keep_optimizer_rng_and_val_graphs(self):
         self.exercise_resume(run_graph, ["--task", "bellman-ford", "--rounds", 2])
+
+    def test_mr_d_resume_keeps_oracle_dose(self):
+        self.exercise_resume(mr, ["--task", "fsc-s16-f8-a100", "--task-source", "authors",
+                                  "--max-length", 4, "--curriculum-every", 2, "--training", "self_correction",
+                                  "--swap-probability", 1])
+
+    def test_ford_d_resume_keeps_oracle_dose(self):
+        self.exercise_resume(run_graph, ["--task", "bellman-ford", "--rounds", 2,
+                                         "--training", "self_correction", "--swap-probability", 1])
+
+    def test_ford_oracle_and_boundary_do_not_depend_on_model_readout(self):
+        from author_c.graph_models import make_model
+        from graph_tasks.model import ModelConfig
+        batch = run_graph.dataset("bellman-ford", "val", None).batch(list(range(24)), "cpu")
+        event = FordExchange.plan(batch, 4, 1., torch.Generator().manual_seed(8))
+        r, d, s = event.rows, event.donors, event.slots
+        self.assertGreater(len(r), 0)
+        self.assertTrue(((r != d) & (s != batch["source"][r]) & (s != batch["source"][d])).all())
+        tick = (batch["lengths"].long() - 1).clamp(max=event.after_round)
+        a, b = batch["reached"][r, tick[r], s], batch["reached"][d, tick[d], s]
+        self.assertTrue(((a != b) | (a & b & (batch["d"][r, tick[r], s] != batch["d"][d, tick[d], s]))).all())
+        h = torch.randn(24, 16, 4, requires_grad=True)
+        out = event.apply(h, torch.zeros(24, 16, 16))
+        self.assert_state_equal(out[r, s], h[d, s])
+        out.sum().backward()
+        expected = torch.ones_like(h)
+        expected[r, s] = 0
+        self.assert_state_equal(h.grad, expected)
+        model = make_model("bellman-ford", ModelConfig(width=8, heads=1))
+        with torch.no_grad():
+            clean, swapped = model(batch, 4), model(batch, 4, event)
+        for original, changed in zip(clean, swapped):
+            self.assert_state_equal(original[:event.after_round], changed[:event.after_round])
+        self.assertFalse(torch.equal(clean[1][event.after_round], swapped[1][event.after_round]))
 
     def test_second_writer_cannot_modify_active_run(self):
         with tempfile.TemporaryDirectory() as tmp:
