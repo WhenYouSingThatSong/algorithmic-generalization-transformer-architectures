@@ -12,19 +12,38 @@ python PLAN-012/author_c/prepare.py poly kg
 
 ## 训练
 
-Bellman–Ford 使用宽 128、1 头的节点 Loop，Adam、batch 32、10,000 步。三个 MR 各自训练 100,000 步，宽 256、2 头、3 层；采用 Fan 的 AdamW 和余弦学习率日程。更新步数按任务分别计算。以下 Bash 循环按顺序运行三个独立任务。
+每项 C 跑训练种子 **17、18、19**，共 12 个任务与种子组合。Bellman–Ford 每次训练 10,000 步，三个 MR 每次各训练 100,000 步。MR 的 `--world-seed 42`、Bellman–Ford 的 CLRS 划分以及固定验证题在三个种子间相同。训练种子改变模型初始化和训练抽样。
+
+服务器执行者先核对已有队列（含已启动的串行脚本接下来会跑的任务）、作业号和输出目录。已启动或已排队的 17 交给原作业继续，已完成的计入这 12 项。确认中断的才用下文的 `resume`。以下单卡示例为全部尚未排队的 18、19 运行；已有的队列条目应从循环中去掉。运行中的工作树沿用启动时的版本。若在新工作树执行，`RUN_ROOT` 请指向同一份远端输出根目录。
 
 ```bash
 set -euo pipefail
-mkdir -p runs/c17/logs
-python -u PLAN-012/author_c/run_graph.py train --task bellman-ford --seed 17 --device cuda \
-  --output runs/c17/ford 2>&1 | tee -a runs/c17/logs/ford.log
-
-for task in poly-11 fsc-s16-f8-a100 kg-r8-d8; do
-  python -u PLAN-012/beyond_tasks/run.py train --task "$task" --task-source authors --mode mr --training normal \
-    --seed 17 --world-seed 42 --device cuda --output "runs/c17/$task" 2>&1 | tee -a "runs/c17/logs/$task.log"
+RUN_ROOT=${RUN_ROOT:-runs}
+train_one() {
+  local seed=$1 task=$2 name=$2
+  local root="$RUN_ROOT/c$seed"
+  if [[ $task == bellman-ford ]]; then name=ford; fi
+  if [[ -e "$root/$name" ]]; then
+    echo "已有目录，跳过新建。请核对任务状态：$root/$name"
+    return 0
+  fi
+  mkdir -p "$root/logs"
+  if [[ $task == bellman-ford ]]; then
+    python -u PLAN-012/author_c/run_graph.py train --task "$task" --seed "$seed" --device cuda \
+      --output "$root/$name" 2>&1 | tee -a "$root/logs/$name.log"
+  else
+    python -u PLAN-012/beyond_tasks/run.py train --task "$task" --task-source authors --mode mr --training normal \
+      --seed "$seed" --world-seed 42 --device cuda --output "$root/$name" 2>&1 | tee -a "$root/logs/$name.log"
+  fi
+}
+for seed in 18 19; do
+  for task in bellman-ford poly-11 fsc-s16-f8-a100 kg-r8-d8; do
+    train_one "$seed" "$task"
+  done
 done
 ```
+
+若核对后发现某个 17 从未提交，可在同一 shell 单独调用 `train_one 17 任务名`，仅补缺项。
 
 ## 训练记录与断点续训
 
@@ -51,10 +70,14 @@ python -u PLAN-012/beyond_tasks/run.py resume runs/c17/poly-11 --device cuda 2>&
 训练结束后从 `model.pt` 重载。最短路的 `val` 是 16 节点图，`test` 是 64 节点图；模型默认按 checkpoint 的 16 轮运行。MR 的训练长度上限为 12；下例的 16、24 是本项目的长度外推诊断点。选配置用验证集，正式结果另用 `--split test`。
 
 ```bash
-python PLAN-012/author_c/run_graph.py eval runs/c17/ford/model.pt --split val --device cuda > runs/c17/ford/val.json
-for task in poly-11 fsc-s16-f8-a100 kg-r8-d8; do
-  python PLAN-012/beyond_tasks/run.py eval "runs/c17/$task/model.pt" --split dev --lengths 3 6 12 16 24 \
-    --trajectory --device cuda > "runs/c17/$task/dev-trajectory.json" || exit 1
+set -euo pipefail
+for seed in 17 18 19; do
+  root="${RUN_ROOT:-runs}/c$seed"
+  python PLAN-012/author_c/run_graph.py eval "$root/ford/model.pt" --split val --device cuda > "$root/ford/val.json"
+  for task in poly-11 fsc-s16-f8-a100 kg-r8-d8; do
+    python PLAN-012/beyond_tasks/run.py eval "$root/$task/model.pt" --split dev --lengths 3 6 12 16 24 \
+      --trajectory --device cuda > "$root/$task/dev-trajectory.json"
+  done
 done
 ```
 
