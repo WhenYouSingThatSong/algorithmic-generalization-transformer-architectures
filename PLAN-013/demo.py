@@ -8,8 +8,8 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 HISTORICAL = HERE.parent / "experiments/data/Tr32Test128-ADD"
-PHASES = (("D", ("write", "read")), ("C", ("clean",)),
-          ("A", ("clean",)), ("B", ("write", "read")))
+JOBS = (("D", "write"), ("D", "read"), ("C", "clean"),
+        ("A", "clean"), ("B", "write"), ("B", "read"))
 
 
 def run_one(args, group, site, epoch, gpu, lock_fd):
@@ -36,7 +36,7 @@ def run_one(args, group, site, epoch, gpu, lock_fd):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--gpus", type=int, nargs="+", default=[0],
-                        help="One or two allocated CUDA device indices, relative to CUDA_VISIBLE_DEVICES.")
+                        help="One to three allocated CUDA device indices, relative to CUDA_VISIBLE_DEVICES.")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--train-data", type=Path, default=HISTORICAL / "train_data.pt")
     parser.add_argument("--ood-data", type=Path, default=HISTORICAL / "val_data.pt")
@@ -44,19 +44,19 @@ def main():
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--epochs", type=int, default=100,
                         help="Cumulative budget. All six jobs publish matched early checkpoints.")
-    parser.add_argument("--microbatch", type=int, default=4)
-    parser.add_argument("--eval-batch", type=int, default=4)
+    parser.add_argument("--microbatch", type=int, default=32,
+                        help="Physical batch; 32 equals the effective batch, so updates need no accumulation.")
+    parser.add_argument("--eval-batch", type=int, default=32)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
-    if (len(args.gpus) not in (1, 2) or len(set(args.gpus)) != len(args.gpus)
+    if (len(args.gpus) not in (1, 2, 3) or len(set(args.gpus)) != len(args.gpus)
             or min(args.gpus) < 0 or min(args.epochs, args.microbatch, args.eval_batch) < 1):
-        parser.error("provide one or two distinct allocated GPU indices and positive budgets")
-    stages = sorted({1, min(10, args.epochs), args.epochs})
+        parser.error("provide one to three distinct allocated GPU indices and positive budgets")
+    stages = [args.epochs]
     if args.dry_run:
         for epoch in stages:
-            for group, sites in PHASES:
-                for site in sites:
-                    print(f"through epoch {epoch}: {group}-{site}-2L16H128-s{args.seed}")
+            for group, site in JOBS:
+                print(f"through epoch {epoch}: {group}-{site}-2L16H128-s{args.seed}")
         return
 
     import fcntl
@@ -87,13 +87,12 @@ def main():
                 parser.error(f"{path}: expected {expected} graphs for the demo")
             del split
         for epoch in stages:
-            for group, sites in PHASES:
-                with ThreadPoolExecutor(max_workers=len(args.gpus)) as pool:
-                    jobs = [pool.submit(run_one, args, group, site, epoch,
-                                        args.gpus[i % len(args.gpus)], lock.fileno())
-                            for i, site in enumerate(sites)]
-                    for job in jobs:
-                        job.result()
+            with ThreadPoolExecutor(max_workers=len(args.gpus)) as pool:
+                futures = [pool.submit(run_one, args, group, site, epoch,
+                                       args.gpus[index % len(args.gpus)], lock.fileno())
+                           for index, (group, site) in enumerate(JOBS)]
+                for future in futures:
+                    future.result()
 
 
 if __name__ == "__main__":

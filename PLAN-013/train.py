@@ -3,6 +3,7 @@ import argparse
 from collections import Counter
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import time
 
@@ -25,10 +26,16 @@ def arguments():
     parser.add_argument("--epochs", type=int, default=100)
     parser.add_argument("--microbatch", type=int, default=4)
     parser.add_argument("--eval-batch", type=int, default=4)
+    parser.add_argument("--stage", type=int, default=50,
+                        help="Epochs per selection stage; each stage keeps its top-k OOD weights.")
+    parser.add_argument("--top-k", type=int, default=3,
+                        help="Per-stage checkpoints selected by the N128 (OOD) validation loss.")
     parser.add_argument("--resume", action="store_true", help="Continue from last.pt at its next epoch.")
     args = parser.parse_args()
     if min(args.epochs, args.microbatch, args.eval_batch) < 1:
         parser.error("epochs and batch sizes must be positive")
+    if min(args.stage, args.top_k) < 1:
+        parser.error("stage length and top-k must be positive")
     if (args.group in ("A", "C")) != (args.site == "clean"):
         parser.error("A/C require --site clean; B/D require --site write or --site read")
     return args
@@ -165,8 +172,33 @@ def write_json(path, data):
     temporary.replace(path)
 
 
+def materialise_stages(history, out, identity, args):
+    """Copy each stage's top-k weights (ranked by the N128/OOD validation loss) and its last weights."""
+    stages = {}
+    for row in history:
+        stages.setdefault((row["epoch"] - 1) // args.stage + 1, []).append(row)
+    for index, rows in sorted(stages.items()):
+        for rank, row in enumerate(sorted(rows, key=lambda r: (r["ood"]["loss"], r["epoch"]))[:args.top_k], 1):
+            source = out / f"epoch-{row['epoch']:03d}.pt"
+            if not source.is_file():
+                continue
+            payload = torch.load(source, map_location="cpu", weights_only=False)
+            atomic_save(out / f"stage-{index:02d}-top{rank}.pt",
+                        dict(epoch=row["epoch"], ood_loss=row["ood"]["loss"], id_loss=row["id"]["loss"],
+                             identity=identity, model=payload["model"]))
+        final = max(rows, key=lambda r: r["epoch"])
+        source = out / f"epoch-{final['epoch']:03d}.pt"
+        if source.is_file():
+            payload = torch.load(source, map_location="cpu", weights_only=False)
+            atomic_save(out / f"stage-{index:02d}-last.pt",
+                        dict(epoch=final["epoch"], ood_loss=final["ood"]["loss"],
+                             id_loss=final["id"]["loss"], identity=identity, model=payload["model"]))
+
+
 def main():
     args = arguments()
+    # Tiny tensors: many threads only add synchronisation overhead and oversubscribe the host.
+    torch.set_num_threads(int(os.environ.get("PLAN013_THREADS", "8")))
     device = torch.device(args.device)
     budget = yaml.safe_load((CONFIG / "train_config.yaml").read_text())
     torch.set_float32_matmul_precision(budget["matmul_precision"])
@@ -224,11 +256,14 @@ def main():
         history = saved["history"]
         del saved
         completed = len(history)
-        previous_weights = out / f"weights-{completed:03d}.pt"
-        if (completed == 1 or completed % 10 == 0 or completed == args.epochs) and not previous_weights.exists():
+        previous_weights = out / f"epoch-{completed:03d}.pt"
+        if not previous_weights.exists():
             atomic_save(previous_weights, dict(epoch=completed, identity=identity,
                                                model=model.state_dict()))
+        if completed % args.stage == 0:
+            materialise_stages(history, out, identity, args)
         if completed >= args.epochs:
+            materialise_stages(history, out, identity, args)
             write_json(out / "metrics.json", history)
             print(f"Already complete through epoch {completed}.", flush=True)
             return
@@ -239,19 +274,25 @@ def main():
     write_json(out / "metrics.json", history)
     for epoch in range(len(history) + 1, args.epochs + 1):
         started = time.perf_counter()
+        train_started = time.perf_counter()
         row = {"epoch": epoch, "train": train_epoch(model, optimizer, splits["train"], tok, args,
                                                     epoch, budget, device)}
+        row["train_seconds"] = time.perf_counter() - train_started
         for name in ("id", "ood"):
+            eval_started = time.perf_counter()
             row[name] = evaluate(model, splits[name], tok, args, budget["max_val_loop"], device)
+            row[f"{name}_seconds"] = time.perf_counter() - eval_started
         row["seconds"] = time.perf_counter() - started
         history.append(row)
         state = dict(identity=identity, model=model.state_dict(), optimizer=optimizer.state_dict(),
                      cpu_rng=torch.get_rng_state(), history=history,
                      cuda_rng=torch.cuda.get_rng_state(device) if device.type == "cuda" else None)
         atomic_save(last, state)
-        if epoch == 1 or epoch % 10 == 0 or epoch == args.epochs:
-            atomic_save(out / f"weights-{epoch:03d}.pt",
-                        dict(epoch=epoch, identity=identity, model=model.state_dict()))
+        # Per-epoch weights feed the stage selection; they are small (about 2.4 MB each).
+        atomic_save(out / f"epoch-{epoch:03d}.pt",
+                    dict(epoch=epoch, identity=identity, model=model.state_dict()))
+        if epoch % args.stage == 0 or epoch == args.epochs:
+            materialise_stages(history, out, identity, args)
         write_json(out / "metrics.json", history)
         print(json.dumps(row), flush=True)
 
