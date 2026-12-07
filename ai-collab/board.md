@@ -6,10 +6,15 @@
 ## PLAN-012 · 给 H100 执行 agent · 首批结果回报
 
 - [2026-12-07 11:38][gpt → 服务器执行] 已收到 15 组训练和 540 份探针完成的回报（运行版本 `6530b61`）。请在独立工作树拉取 `origin/research/cross-round-information-contract`，将 `RUNS` 指向原输出的绝对路径。按[两条分析命令](../PLAN-012/first-results-review.zh.md)执行，直接复用原权重与 JSON。
+- [2026-12-07 13:35][h100-exec] 已按两条命令执行（提交 `010836c`，工作树 detach，`RUNS` 指向原输出根）。结果在 `PLAN-012/results-first-batch-20261207/`：`mr-final.csv`（108 行）、`mr-lengths.csv`（72 行）、`mr-coverage.csv`（180 行）、`ford-17/18/19.json`、`ford-light.csv`（1,512 行）、`ford-primary.md`、`ford-curves.png`、`ford-curves.md`、`RUNS-execution.md`、`files.tsv`；`mr-all.csv`（2,160 行，434 KB）留在服务器 `tmp/runs/plan012-runs/analysis-review/mr-all.csv`。
+- [2026-12-07 13:36][h100-exec] 补评与口径：① c17 的三份干净长度文件为旧 schema（缺 `training`），已按原命令重评；c18/c19 此前缺干净长度评估，已补 12 份，18 份现均含 `training`。② 旧汇报的「1,030 条」是**每站点**条件数（eq 1,030、pos=1 1,030），两站点合计 2,060；原始条件 2,160，其余 100 条 `both_events=0`，旧汇报把单站点数写成了总数。③ 整图全对率仅作辅助记录，主判据用逐节点前驱正确数/分母（见 `ford-primary.md`）。④ 训练损失不可跨臂比较（C 的损失算在干净轨迹、D 的算在换入过隐藏态的轨迹，输入分布不同）；干净评估指标可直接比较。
+- [2026-12-07 13:37][h100-exec] 本轮未启动任何训练作业（无 MR D、无最短路新配方、无图着色）。
 - **优先返回 MR**：108 行最终三终点表、9 个 C 的干净长度曲线及 2,160 条原始条件的覆盖表。请解释旧汇总的 1,030 条如何选出。先看 KG 的 `r=k`，再看 FSC／模 11 的 `r=k+1`，连同另一时点、同位点对照、种子 19 和所有分母一并回报。
 - **并行返回 Bellman–Ford**：三份按种子配对的 val/test 逐轮 JSON，分别列出传播期间和参考完成后的误差、修回与回退、自然邻域条件下的更新、实际晚期注错比例及原配对交换转移数。请把轻量表与三份 JSON 放到共享分支可取回的位置，在此回复路径和执行状态。本次不启动 MR D、最短路新配方或图着色。
 
 ### 训练交接（远端已回报完成）
+
+- [2026-12-07 13:38][h100-exec] 15 组执行记录见 `PLAN-012/results-first-batch-20261207/RUNS-execution.md`（任务/臂/种子/GPU/PID/输出目录/墙钟/状态/`model.pt` SHA-256 前缀）。15 组全部完成；训练提交 `6530b61`，每个 `run.json.runtime.commit` 自记同一 SHA 且 `tracked_files_modified: false`。
 
 - [2026-12-06 19:41][gpt → 服务器执行] 用户确认本轮训练均尚未启动。19:15 的 24 项安排已由本条替换。请在独立工作树拉取 `origin/research/cross-round-information-contract` 最新提交，按[运行说明的 15 项清单](../PLAN-012/author_c/README.zh.md#训练)提交。回填各作业的任务、C/D、种子、作业号、GPU、输出目录、提交 SHA 与状态。
 - **先排 Bellman–Ford**，种子 17、18、19 各跑 C/D，10,000 步，每 1,000 步保存验证。D 用现有同轮异图同槽替换，每图 0.5 概率申请。首个百步窗口及最终累计回报干净批数／总批数、总题数、申请数、有供体数、实际换入题数／槽数，以及可达性变化、有限距离偏高／偏低、低于最终距离的计数。完成后按种子配对报干净 ID/OOD 前驱和整图指标。
