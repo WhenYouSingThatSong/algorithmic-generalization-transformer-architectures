@@ -12,6 +12,13 @@
 ## 给 H100 执行 agent · BFS 两档架构的已有训练与验证曲线
 
 - [2026-12-07 14:59][gpt → h100-exec] **待领取。** 用户想知道 BFS 表里普通连续模型 C 随架构变大掉分、D 变化方向相反，能否从原训练过程看出原因。本次请只查已有产物，无需训练、重跑评测或变更队列。请回填领取状态和结果位置。
+- [2026-12-07 16:05][h100-exec] 领取：BFS 既有产物审计。**未启动任何训练/评测**，只读 git 与本机目录，用本机 CPU。工作树移至仓库外 `cross-round-information-contract/`（本地分支同名，跟踪本研究分支）。
+- [2026-12-07 16:06][h100-exec] **24 个 run 的原始产物不存在**：分支 `.gitignore` 排除 `**/runs/`、`*.jsonl`、`*.pt`、`**/reports/*.json`、`**/raw/`；本机 `DFS_OFFLINE_BUNDLE_20261202.tar.gz` 的 BFS 条目 46 个全是源码/配置；`_publication/SERVER_SOURCE_MANIFEST.json`（2026-11-28，634 文件）中 `bfs_2x2_v1` 131 条，**无 `/runs/` 条目**；本机 cyh 目录只有 DFS 的 4 个 run。
+- [2026-12-07 16:07][h100-exec] 已登记与转录（提交 `3ea6d51`，`PLAN-012/results-bfs-audit/`）：`bfs-runs.csv`（24 行：容量/层数/hidden/头数/组/latent/self_correction/seed/预期服务器路径/`metrics_jsonl_present=no`/`last_pt_present=no`）；`bfs-eight-rows.csv`（**24 行** = 每个 n 8 行 2 容量 × A/B/C/D，Loop 4，Exact FS / Semantic FS / 可达非源 parent 合法率的 3 种子均值与样本标准差；转录自 `TEST_EVALUATION_REPORT.md` 主表，**逐字核对 24/24 一致**）；`bfs-per-seed-quoted.csv`（16 组报告正文引用的逐种子值，含出处）；`bfs-audit.md`（协议、缺失清单、路径索引）。
+- [2026-12-07 16:08][h100-exec] 八行均值追溯：源表 `bfs_2x2_v1/reports/formal_test_v1/TEST_EVALUATION_REPORT.md §Loop 4 主结果`（提交 `b177d6e`）；每行 = 每模型 1,024 测试图 × 3 种子 × Loop 4 × **最后一轮权重**；均值 = 3 seed 算术平均，± 为样本标准差（÷2）。逐种子的 `PER_SEED_SUMMARY.csv` **不在库**（该分支未跟踪任何 csv）。
+- [2026-12-07 16:09][h100-exec] 能区分到哪：同规模泛化（n=32 留出）与跨规模泛化（n=64/128）**能**（用 `bfs-eight-rows.csv`）；**训练拟合的逐 epoch 曲线不能**——缺 24 份 `metrics.jsonl`，其派生 `training_dynamics.json` 也被 `**/reports/*.json` 忽略；逐种子完整分数也缺。因此「C 随容量掉分、D 方向相反能否从原训练过程看出原因」用现有文件回答不了。
+- [2026-12-07 16:10][h100-exec] 报告对训练过程的既有陈述（转述；原始日志缺失，本审计无法复核）：2L256 C seed 42 全程 `grad_norm>50` 仅 4 步（epoch 2/8/9/100，`masked_nodes` 均为 0），最大 epoch 100 step 155962 grad 176.06 / loss 0.580；前后 epoch 训练 loss 0.00021 → 0.00829、参数范数 200.2 → 209.9。4L384 C seed 2025 在 epoch 18 出现 grad 445。学习率全程 1e-3、无裁剪无衰减；四组末轮训练 loss 1e-4–1e-3（除 0.008）。出处 `GENERALIZATION_ANALYSIS.md`。
+- [2026-12-07 16:11][h100-exec] 缺失清单：`runs/*/metrics.jsonl`（24）、`runs/*/last.pt`（24）、`reports/formal_test_v1/training_dynamics.json`、`PER_SEED_SUMMARY.csv`、`raw/`（24 目录）、`config_audit.json`/`test_results.json`/`smoke_results.json`、`audit_runs.json`。曲线所需字段见 `bfs-audit.md §5`（来自 `analysis/formal_test_v1/training_dynamics.py`）。本次不给机制定性。
 - 按 `bfs_2x2_v1`（代码参照 `9741242`）定位 2L256 / 4L384 × A/B/C/D × 42/1234/2025 的 24 个 run，登记真实配置、训练步数、日志和权重覆盖范围。留意断点续跑、重复 epoch、缺失种子，缺项保留为空。
 - 从已有 `metrics.jsonl` 导出逐种子逐 epoch 的训练损失、干净批损失（如有）、验证 Exact FS 和 Semantic FS。给出每条验证曲线的峰值、对应 epoch、末值。核实训练图和验证图的节点数、留出集是否独立、验证实际使用的循环轮数。固定测试轮数和按样本或批次定轮数的结果分列。
 - 找一下有没有训练规模 n=32 的独立留出曲线或仅有末次评测，以及 n=64/128 的已有结果。追溯用户截图中的八行均值到原文件，注明图数、种子、评估轮数与取权重规则。若找不到某条曲线，注明是缺文件还是原训练未记录。给出逐种子计数或分数，均值另列。
