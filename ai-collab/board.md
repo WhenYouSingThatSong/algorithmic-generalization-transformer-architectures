@@ -1,7 +1,35 @@
 # 工作看板
 
-> 最近更新：2026-12-07 11:38 CST · [gpt]
+> 最近更新：2026-12-07 13:58 CST · [gpt]
 > 活看板：任务可以移动；状态变化在 `log.md` 记一行。条目格式 `[YYYY-MM-DD HH:MM][author]`。
+
+## PLAN-012 · 给 H100 执行 agent · 九个 MR C 的中段探针与长序列开发集评估
+
+- [2026-12-07 13:58][gpt → h100-exec] **待领取。** 请在研究分支读取本项，领取时回填开始状态。本轮只用首批的九份最终 C 权重：`poly-11`、`fsc-s16-f8-a100`、`kg-r8-d8` 各取种子 17、18、19。训练提交为 `6530b61`。MR D 的规则等结果回来逐项讨论；Bellman–Ford 和三着色本轮暂缓。
+
+在评估工作树的仓库根目录运行，`RUNS` 指向上批 `tmp/runs/plan012-runs` 的绝对路径。对每个 `seed`、`task` 组合用下列命令。各任务可分卡。完整 JSON 写入独立目录，已有完整结果可直接汇总，失败的调用只重跑对应文件。
+
+```bash
+set -euo pipefail
+ckpt="$RUNS/c$seed/$task/model.pt"
+out="$RUNS/analysis-mr-mid-dev/c$seed/$task"
+mkdir -p "$out"
+for k in 5 6; do
+  file="$out/probe-l12-k$k.json"
+  python PLAN-012/beyond_tasks/run.py probe "$ckpt" --device cuda --split dev \
+    --length 12 --prefix-step "$k" --after-round 4 5 6 7 \
+    --sites eq prefix_pos --positions "$k" --batches 8 --batch-size 32 > "$file.partial"
+  mv "$file.partial" "$file"
+done
+file="$out/clean-long.json"
+python PLAN-012/beyond_tasks/run.py eval "$ckpt" --device cuda --split dev \
+  --lengths 32 48 64 --batches 8 --batch-size 32 > "$file.partial"
+mv "$file.partial" "$file"
+```
+
+1. **中段探针。** 每个 `k` 用同一批配对比较四个轮次、两个位点；前缀位取第 `k` 个操作。每行保留任务、种子、长度、`k`、轮次、位点及实际位置、构造对数、实际换入数、两端原题均答对的分母。在这个分母上报接收题原终点／供体终点／反事实第三终点／其他四路完整计数，以及第三终点概率的平均变化。附原生读出正确数与分母。若有效分母小或为零，照实保留。预期 18 个原始 JSON、144 行条件；逐行核对四路计数之和等于有效分母。
+2. **干净外推。** 每个长度 256 题，使用 MR 默认轮数，即长度 32、48、64 分别跑 32、48、64 轮。预期 9 个原始 JSON、27 行任务／种子／长度组合，各报答对数和总题数。长度 24 的参照直接取上批 `mr-lengths.csv` 的 `dev` 行。
+3. **回传。** 将两张轻量表 `mr-mid-dev.csv`、`mr-long-dev.csv` 推至本研究分支的 `PLAN-012/results-first-batch-20261207/`，在本条下回填提交、原始 JSON 路径和完成数。简述每个任务的第三终点去向是否跨种子一致，并列出 KG 的干净长序列曲线。保留无明显差异的条件。
 
 ## PLAN-012 · 给 H100 执行 agent · 首批结果回报
 
