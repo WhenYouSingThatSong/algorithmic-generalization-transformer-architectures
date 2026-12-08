@@ -21,6 +21,8 @@ Round budget and batching follow ``train.evaluate``: each graph runs its own
 """
 import argparse
 import csv
+import json
+import os
 from collections import Counter
 from pathlib import Path
 import sys
@@ -32,7 +34,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 
 import train as training  # noqa: E402
-from rollout import VALUE, blank_input, build_model, teacher_target  # noqa: E402
+from rollout import VALUE, build_model, teacher_target  # noqa: E402
 
 RUNS = HERE.parent / "tmp/runs/plan013-small-s42"
 GROUP_OF = {
@@ -109,7 +111,7 @@ def diagnose(model, tok, y, info, group, manner, graphs, eval_batch, max_rounds,
                 if d == int(budget) - 1:
                     keep = depths >= 0
                     bump(final, (d,), (int(keep.sum()), int((value_ok & keep).sum()),
-                                       int((empty_now & keep).sum()), int(len(picked))))
+                                       int((empty_now & keep).sum()), len(y2)))
                 if manner == "teacher":
                     h = teacher_target(xx, y2, depths, d)
                 elif not continuous:
@@ -121,6 +123,11 @@ def diagnose(model, tok, y, info, group, manner, graphs, eval_batch, max_rounds,
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--preset", choices=sorted(PRESETS), required=True)
+    parser.add_argument("--runs", type=Path, default=RUNS, help="Queue output root containing the arm directories.")
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--epochs", type=int, nargs="+", help="Saved epoch weights to diagnose (default: 30 100).")
+    parser.add_argument("--split", choices=("train", "id", "ood"), help="Default: ID for ab, OOD for cd.")
+    parser.add_argument("--data", type=Path, help="Dataset file for this split; defaults to its recorded run.json path.")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--final-out", type=Path, default=None,
                         help="Write the final-round recount here for comparison with train.evaluate.")
@@ -130,57 +137,76 @@ def main():
     parser.add_argument("--max-rounds", type=int, default=36)
     parser.add_argument("--device", default="cuda:0")
     args = parser.parse_args()
-    spec = dict(PRESETS[args.preset])
-    graphs = args.graphs or spec["graphs"]
-    data_path = (RUNS / ("id-n32-seed13001.pt" if spec["split"] == "id"
-                         else "val_data.pt"))
+    spec = PRESETS[args.preset]
+    split = args.split or spec["split"]
+    epochs = args.epochs or spec["epochs"]
+    if len(set(epochs)) != len(epochs) or min(epochs) < 1:
+        parser.error("epochs must be positive and distinct")
+    if min(args.eval_batch, args.max_rounds) < 1 or (args.graphs is not None and args.graphs < 1):
+        parser.error("graphs, eval-batch and max-rounds must be positive")
+    if args.final_out and args.final_out.resolve() == args.out.resolve():
+        parser.error("--out and --final-out must be different files")
+    directories = {label: args.runs / f"{label}-2L16H128-s{args.seed}" for label in spec["labels"]}
+    data_path = args.data
+    if data_path is None:
+        manifest = directories[spec["labels"][0]] / "run.json"
+        data_path = Path(json.loads(manifest.read_text(encoding="utf-8"))["paths"][split])
     if not data_path.is_file():
-        data_path = HERE.parent / "experiments/data/Tr32Test128-ADD/val_data.pt"
-    y, info = training.load_split(data_path, spec["split"])
-    torch.set_num_threads(int(__import__("os").environ.get("PLAN013_THREADS", "8")))
+        parser.error(f"missing {split} data: {data_path}; use --data if the file moved")
+    data_hash = training.digest(data_path)
+    y, info = training.load_split(data_path, split)
+    graphs = args.graphs if args.graphs is not None else min(spec["graphs"], len(y))
+    if graphs > len(y):
+        parser.error(f"requested {graphs} graphs but {data_path} has {len(y)}")
+    torch.set_num_threads(int(os.environ.get("PLAN013_THREADS", "8")))
     torch.set_float32_matmul_precision("medium")
     device = torch.device(args.device)
     model, tok = build_model()
     model.to(device)
     args.out.parent.mkdir(parents=True, exist_ok=True)
+    if args.final_out:
+        args.final_out.parent.mkdir(parents=True, exist_ok=True)
     out_rows, final_rows = [], []
     for label in spec["labels"]:
         group, site = pathway(label)
-        for epoch in spec["epochs"]:
-            path = RUNS / f"{label}-2L16H128-s42" / f"epoch-{epoch:03d}.pt"
+        for epoch in epochs:
+            path = directories[label] / f"epoch-{epoch:03d}.pt"
             payload = torch.load(path, map_location="cpu", weights_only=False)
+            ident = payload["identity"]
+            if (ident["seed"], ident["group"], ident["site"], payload["epoch"]) != (args.seed, group, site, epoch):
+                raise ValueError(f"{path}: checkpoint does not match the requested seed, arm and epoch")
+            matches = data_hash == ident["data_sha256"][split]
+            if not matches and args.data is None:
+                raise ValueError(f"{path}: {split} dataset differs from the recorded split")
             model.load_state_dict(payload["model"])
             for manner in spec["manners"]:
+                meta = dict(label=label, group=group, site=site, seed=args.seed, epoch=epoch, manner=manner,
+                            split=split, graphs=graphs, data_sha256=data_hash, matches_run_split=matches)
                 rows, transitions, final, per_round = diagnose(model, tok, y, info, group, manner, graphs,
-                                                    args.eval_batch, args.max_rounds, device)
+                                                             args.eval_batch, args.max_rounds, device)
                 for (round_, depth, fan), (nodes, value_ok, name_ok, empty_now, both) in sorted(rows.items()):
-                    out_rows.append(dict(preset=args.preset, label=label, group=group, site=site,
-                                         epoch=epoch, manner=manner, split=spec["split"],
-                                         graphs=graphs, round=round_, depth=depth, fan_in=fan,
+                    out_rows.append(dict(preset=args.preset, **meta, round=round_, depth=depth, fan_in=fan,
                                          status="due", nodes=nodes, value_correct=value_ok,
                                          name_correct=name_ok, empty=empty_now, both_wrong=both,
                                          lost="", regained="", still_wrong="", still_right=""))
                 for round_, (seen, lost, regained, still_wrong, still_right) in sorted(transitions.items()):
-                    out_rows.append(dict(preset=args.preset, label=label, group=group, site=site,
-                                         epoch=epoch, manner=manner, split=spec["split"],
-                                         graphs=graphs, round=round_, depth=-1, fan_in=-1,
+                    out_rows.append(dict(preset=args.preset, **meta, round=round_, depth=-1, fan_in=-1,
                                          status="transition", nodes=seen, value_correct="",
                                          name_correct="", empty="", both_wrong="", lost=lost,
                                          regained=regained, still_wrong=still_wrong, still_right=still_right))
                 for round_, (seen_all, ok_all) in sorted(per_round.items()):
-                    out_rows.append(dict(preset=args.preset, label=label, group=group, site=site,
-                                         epoch=epoch, manner=manner, split=spec["split"],
-                                         graphs=graphs, round=round_, depth=-2, fan_in=-1,
+                    out_rows.append(dict(preset=args.preset, **meta, round=round_, depth=-2, fan_in=-1,
                                          status="round_all", nodes=seen_all, value_correct=ok_all,
                                          name_correct="", empty="", both_wrong="", lost="",
                                          regained="", still_wrong="", still_right=""))
-                for (round_,), (nodes, value_ok, empty_now, chunk) in sorted(final.items()):
-                    final_rows.append(dict(label=label, group=group, site=site, epoch=epoch,
-                                           manner=manner, split=spec["split"], graphs=graphs,
-                                           round=round_, nodes=nodes, value_correct=value_ok,
+                for (round_,), (nodes, value_ok, empty_now, num_graphs) in sorted(final.items()):
+                    final_rows.append(dict(**meta, graphs_in_bucket=num_graphs, round=round_,
+                                           nodes=nodes, value_correct=value_ok,
                                            empty=empty_now))
-                print(f"{label} e{epoch} {manner} (group {group}/{site}): final {final_rows[-1]}", flush=True)
-    fields = ["preset", "label", "group", "site", "epoch", "manner", "split", "graphs", "round",
+                print(f"{label} s{args.seed} e{epoch} {manner} {split}: "
+                      f"{sum(v[1] for v in final.values())}/{sum(v[0] for v in final.values())} final nodes", flush=True)
+    fields = ["preset", "label", "group", "site", "seed", "epoch", "manner", "split", "graphs",
+              "data_sha256", "matches_run_split", "round",
               "depth", "fan_in", "status", "nodes", "value_correct", "name_correct", "empty",
               "both_wrong", "lost", "regained", "still_wrong", "still_right"]
     with args.out.open("w", newline="", encoding="utf-8") as f:

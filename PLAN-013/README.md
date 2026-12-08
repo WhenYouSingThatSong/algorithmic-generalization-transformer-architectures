@@ -25,7 +25,7 @@
 
 - 小档每轮 2 层、16 头、隐藏宽度 128，采用因果注意力、DeBERTa 相对位置和原有 0.1 dropout。作者在普通离散模加上分析了 2 层、16 头、宽 256 的模型；本次沿用其结构，只把隐藏宽度减半，使用本仓原模型类。小档 588,199 个参数，由本项目提出。[作者两层配置](https://github.com/Awni00/algorithmic-generalization-transformer-architectures/blob/52dd950dce8d32a8e72513999cac5a310e01ca53/experiments/model_interp/base_config-Nodes32-ADD/model_config.yaml) · [论文附录 B.5、C](https://arxiv.org/pdf/2510.14095v1#page=35)
 - 原始训练集为 50,000 张 32 节点图、6 个叶节点、入度 1–3、深度上限 6、模 23 加法。优先使用历史 `Tr32Test128-ADD/train_data.pt`，登记过的文件 SHA-256 为 `cee36b84b01b7c1fdbd2e32619b402e571275c534a4d685684db07a6e11de1ce`。ID 开发集用原生成器、同分布、新种子 13001 独立生成 1,000 题；OOD 开发集复用原 `val_data.pt` 的 1,000 张 128 节点图。六组读同一套文件并记录哈希。[数据配置](../experiments/configs/B-M6-Nodes32-ADD-L4H16D384-DeBERTa/data_config.yaml)
-- 从旧配方取 100 epoch、batch 32、AdamW、固定学习率 0.001、权重衰减 0.01、FP32 和 medium 矩阵乘精度。训练按实际深度展开，最多 8 轮；每 epoch 是 1,563 次更新。默认物理微批 4，梯度累积到同一有效批大小。沿用 A/B 跨深度取平均、C/D 跨轮累加的损失定义。判断四格表现用同题准确率，损失在同一通道内比较。[训练配置](../experiments/configs/B-M6-Nodes32-ADD-L4H16D384-DeBERTa/train_config.yaml) · [原始损失口径](../docs/records/2026-11-26/loss-paths-and-upstream-changes.md)
+- 首批采用 100 epoch、batch 32、AdamW、固定学习率 0.001、权重衰减 0.01、FP32 和 medium 矩阵乘精度。训练按实际深度展开，最多 8 轮；每 epoch 是 1,563 次更新。H100 队列的物理微批与验证批均为 32。沿用 A/B 跨深度取平均、C/D 跨轮累加的损失定义。判断四格表现用同题准确率，损失在同一通道内比较。[训练配置](../experiments/configs/B-M6-Nodes32-ADD-L4H16D384-DeBERTa/train_config.yaml) · [原始损失口径](../docs/records/2026-11-26/loss-paths-and-upstream-changes.md)
 
 ## 怎样观察
 
@@ -33,13 +33,26 @@
 
 ## H100 入口
 
-在仓库根目录、已有项目依赖的训练环境中运行。以下 GPU 编号相对于调度器分配的可见设备。单卡用 `--gpus 0`。双卡时同一轮的两个 D 或两个 B 可并行。队列先让六组都完成第 1 个 epoch，再依次续到 10、100；重复命令从保存点恢复。
+在仓库根目录的训练环境运行。`--gpus` 使用本作业分配的可见 GPU 编号。队列在每张列出的卡上同时最多运行一组，哪张卡先完成，就在那张卡上启动下一组。每个种子的顺序为 D-write、D-read、C、A、B-write、B-read，前一种子的六组都派发后，空闲卡即可开始下一种子。所有组共用同一输出根目录及三份数据文件。
 
 ```bash
-python PLAN-013/demo.py --gpus 0 1 --seed 42 --out tmp/runs/plan013-small-s42
+python PLAN-013/demo.py --gpus 0 1 2 --out tmp/runs/plan013-small-s42 \
+  --seeds 42 1234 2026 --epochs 150 100 100 --resume-seeds 42
 ```
 
-历史数据在其他目录时传 `--train-data` 与 `--ood-data`。若远端确实缺少历史文件，可用 `prepare_data.py --split train|ood --output <新文件>` 分别按原配置生成，六组共用，回报里注明生成种子及新哈希。默认 ID 开发集由队列生成一次。用 `--dry-run` 可先核对执行表。每组的 `run.json` 记录配置与哈希，`metrics.json` 记录逐 epoch 曲线，`last.pt` 可续训，首轮、每十轮和终轮保存可独立评测的权重。
+此例将 seed 42 从已有进度续到累计 150 epoch，另外两个示例种子各跑到 100。若都要到 150，只传 `--epochs 150`。重复命令会续接各组自己的 `last.pt`。`--resume-seeds 42` 要求六份续训 checkpoint 全部存在，目录填错会在派发前报错。保留原来的训练、ID、OOD 文件；文件位于其他目录时分别传 `--train-data`、`--id-data`、`--ood-data`。可用 `--dry-run` 预览。
+
+各组每 epoch 写可独立评测的 `epoch-NNN.pt`，并更新含优化器和随机状态的 `last.pt`。每 50 epoch 按该阶段 N128 验证损失保存 top-3 和阶段末权重。种子、模型配置和数据哈希见各组 `run.json`。
+
+### 复查训练题、ID 与 OOD
+
+```bash
+python PLAN-013/diagnose.py --runs tmp/runs/plan013-small-s42 --seed 42 \
+  --preset ab --epochs 100 150 --split train --graphs 1000 \
+  --out tmp/runs/plan013-diag/ab-s42-train.csv --device cuda:0
+```
+
+同一命令换成 `--split id` 并另取输出文件名，即可把同一权重在固定训练题和 ID 验证题上的教师单步、自由运行表现并排看。每次取所选文件的前 `--graphs` 道题。`--preset cd --split ood` 给出连续组的自由运行诊断；加 `--final-out <文件>` 可导出末轮计数。默认从训练记录读取数据路径，移动文件后用 `--data <路径>`；CSV 登记种子、实际数据哈希及其与训练记录是否相符。
 
 ## 后续
 
