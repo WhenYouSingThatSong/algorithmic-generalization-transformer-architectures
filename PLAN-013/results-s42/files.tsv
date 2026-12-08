@@ -1,0 +1,6 @@
+sha256	bytes	file
+cadeeddc86f5a2587ad94fff0b7846d81cd52ecc4994a17f0fa5c5004e544101	3336	RESULTS-20261207.md
+afdf4020eec1dc5ad83365da6a98843be85ff3bd7c01622076e42d8d7463956d	59900	six-arm-curves.csv
+b1e835e39892a6c8bd4bea0b1bd6aa119f93550c90b49fed84ccbb0446a81aa4	886	six-arm-node-summary.csv
+648ed8d1a69620f79bd5beee7b6fcddc06ef8b5064671f9d10c7c91d56227663	1807	six-arm-runs.csv
+5cbdb1f0313ed0ce81dbab430847b8193b300ae81bc6c46ab792f35cb8b44c17	2795	six-arm-stage-selection.csv
