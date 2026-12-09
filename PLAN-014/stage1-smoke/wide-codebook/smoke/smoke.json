@@ -1,0 +1,324 @@
+{
+  "passed": true,
+  "smoke_only": true,
+  "graphs_per_batch": 8,
+  "optimizer_updates_per_case": 1,
+  "device": "cuda",
+  "inputs": {
+    "train": {
+      "full_payload_sha256": "22b16bdbf40534185feac85dd2e32aa3de2c86ba36fc9635389553abd0b9d07e",
+      "batch_payload_sha256": "60e00c0903fcc3b9be288f78e6735d31624fd540cd11528e3379447eadf05884",
+      "seeds": [
+        1000000,
+        1000001,
+        1000002,
+        1000003,
+        1000004,
+        1000005,
+        1000006,
+        1000007
+      ],
+      "bases": [
+        23,
+        50,
+        15,
+        65,
+        96,
+        32,
+        109,
+        102
+      ]
+    },
+    "val_id": {
+      "full_payload_sha256": "11257aba2d29ad630961206d2bbb7e21ef0769ac5c3653a5a6754ada787a4e1d",
+      "batch_payload_sha256": "38206baab5fc33d3e37274385f5232a7bd470d3d0f579f3c89d7501a24b13e58",
+      "seeds": [
+        2000000,
+        2000001,
+        2000002,
+        2000003,
+        2000004,
+        2000005,
+        2000006,
+        2000007
+      ],
+      "bases": [
+        29,
+        49,
+        47,
+        52,
+        97,
+        47,
+        81,
+        96
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "A-classification",
+      "config": {
+        "arm": "A",
+        "dist_enc": "scalar_fourier",
+        "layers_per_round": 2,
+        "d_model": 256,
+        "n_heads": 4,
+        "ffn_mult": 4,
+        "feedback_grad": "detach",
+        "fourier_max_frequency": 8.0,
+        "nonnegative_output": true,
+        "distance_clamp_grad": "ste",
+        "readout_scale": 1.0,
+        "distance_head_type": "classification",
+        "num_distance_classes": 144,
+        "classification_channel": "codebook"
+      },
+      "training": {
+        "epoch": 1,
+        "train_loss": 6.8491106033325195,
+        "clipped_steps": 1,
+        "measured_steps": 1,
+        "clip_fraction": 1.0,
+        "max_preclip_norm": 7.780966281890869,
+        "val_id": {
+          "correct": 0,
+          "eligible": 183,
+          "distance_accuracy": 0.0,
+          "distance_loss": 21.936962023458847,
+          "distance_loss_normalized": 0.21936962023458847,
+          "continuous_rounded_hits": 0,
+          "continuous_rounded_accuracy": 0.0,
+          "continuous_mae": 22.186962023458847,
+          "legal_pred": 0.5027322404371585,
+          "reach_accuracy": 1.0
+        },
+        "best_updated": true
+      },
+      "splits_opened": [
+        "train",
+        "val_id"
+      ],
+      "warmup_step": 1,
+      "evaluation_path": "A-classification",
+      "rollout_blocks": [
+        "basic",
+        "rollout",
+        "oracle",
+        "natural_errors",
+        "trust_probe"
+      ]
+    },
+    {
+      "name": "C0-classification",
+      "config": {
+        "arm": "C0",
+        "dist_enc": "scalar_fourier",
+        "layers_per_round": 2,
+        "d_model": 256,
+        "n_heads": 4,
+        "ffn_mult": 4,
+        "feedback_grad": "detach",
+        "fourier_max_frequency": 8.0,
+        "nonnegative_output": true,
+        "distance_clamp_grad": "ste",
+        "readout_scale": 1.0,
+        "distance_head_type": "classification",
+        "num_distance_classes": 144,
+        "classification_channel": "codebook"
+      },
+      "training": {
+        "epoch": 1,
+        "train_loss": 6.8491106033325195,
+        "clipped_steps": 1,
+        "measured_steps": 1,
+        "clip_fraction": 1.0,
+        "max_preclip_norm": 7.780966281890869,
+        "val_id": {
+          "correct": 2,
+          "eligible": 183,
+          "distance_accuracy": 0.01092896174863388,
+          "distance_loss": 21.982301805840162,
+          "distance_loss_normalized": 0.21982301805840163,
+          "continuous_rounded_hits": 0,
+          "continuous_rounded_accuracy": 0.0,
+          "continuous_mae": 22.232301805840162,
+          "legal_pred": 0.5136612021857924,
+          "reach_accuracy": 1.0
+        },
+        "best_updated": true
+      },
+      "splits_opened": [
+        "train",
+        "val_id"
+      ],
+      "warmup_step": 1,
+      "evaluation_path": "C0-classification",
+      "rollout_blocks": [
+        "basic",
+        "rollout",
+        "oracle",
+        "natural_errors",
+        "trust_probe"
+      ]
+    },
+    {
+      "name": "C-classification",
+      "config": {
+        "arm": "C",
+        "dist_enc": "scalar_fourier",
+        "layers_per_round": 2,
+        "d_model": 256,
+        "n_heads": 4,
+        "ffn_mult": 4,
+        "feedback_grad": "detach",
+        "fourier_max_frequency": 8.0,
+        "nonnegative_output": true,
+        "distance_clamp_grad": "ste",
+        "readout_scale": 1.0,
+        "distance_head_type": "classification",
+        "num_distance_classes": 144,
+        "classification_channel": "codebook"
+      },
+      "training": {
+        "epoch": 1,
+        "train_loss": 6.746928691864014,
+        "clipped_steps": 1,
+        "measured_steps": 1,
+        "clip_fraction": 1.0,
+        "max_preclip_norm": 7.307377338409424,
+        "val_id": {
+          "correct": 2,
+          "eligible": 183,
+          "distance_accuracy": 0.01092896174863388,
+          "distance_loss": 22.11976365052937,
+          "distance_loss_normalized": 0.22119763650529373,
+          "continuous_rounded_hits": 0,
+          "continuous_rounded_accuracy": 0.0,
+          "continuous_mae": 22.36976365052937,
+          "legal_pred": 0.546448087431694,
+          "reach_accuracy": 1.0
+        },
+        "best_updated": true
+      },
+      "splits_opened": [
+        "train",
+        "val_id"
+      ],
+      "warmup_step": 1,
+      "evaluation_path": "C-classification",
+      "rollout_blocks": [
+        "basic",
+        "rollout",
+        "oracle",
+        "natural_errors",
+        "trust_probe"
+      ]
+    },
+    {
+      "name": "A-regression",
+      "config": {
+        "arm": "A",
+        "dist_enc": "scalar_fourier",
+        "layers_per_round": 2,
+        "d_model": 256,
+        "n_heads": 4,
+        "ffn_mult": 4,
+        "feedback_grad": "detach",
+        "fourier_max_frequency": 8.0,
+        "nonnegative_output": true,
+        "distance_clamp_grad": "ste",
+        "readout_scale": 100.0,
+        "distance_head_type": "regression",
+        "num_distance_classes": 144,
+        "classification_channel": "codebook"
+      },
+      "training": {
+        "epoch": 1,
+        "train_loss": 2.4032294750213623,
+        "clipped_steps": 1,
+        "measured_steps": 1,
+        "clip_fraction": 1.0,
+        "max_preclip_norm": 10.154725074768066,
+        "val_id": {
+          "correct": 0,
+          "eligible": 183,
+          "distance_accuracy": 0.0,
+          "distance_loss": 90.77223814250341,
+          "distance_loss_normalized": 0.9077223814250341,
+          "continuous_rounded_hits": 0,
+          "continuous_rounded_accuracy": 0.0,
+          "continuous_mae": 91.02223814250341,
+          "legal_pred": 0.46994535519125685,
+          "reach_accuracy": 1.0
+        },
+        "best_updated": true
+      },
+      "splits_opened": [
+        "train",
+        "val_id"
+      ],
+      "warmup_step": 1,
+      "evaluation_path": "A-regression",
+      "rollout_blocks": [
+        "basic",
+        "rollout",
+        "oracle",
+        "natural_errors",
+        "trust_probe"
+      ]
+    },
+    {
+      "name": "C-regression",
+      "config": {
+        "arm": "C",
+        "dist_enc": "scalar_fourier",
+        "layers_per_round": 2,
+        "d_model": 256,
+        "n_heads": 4,
+        "ffn_mult": 4,
+        "feedback_grad": "detach",
+        "fourier_max_frequency": 8.0,
+        "nonnegative_output": true,
+        "distance_clamp_grad": "ste",
+        "readout_scale": 100.0,
+        "distance_head_type": "regression",
+        "num_distance_classes": 144,
+        "classification_channel": "codebook"
+      },
+      "training": {
+        "epoch": 1,
+        "train_loss": 2.992356300354004,
+        "clipped_steps": 1,
+        "measured_steps": 1,
+        "clip_fraction": 1.0,
+        "max_preclip_norm": 13.238704681396484,
+        "val_id": {
+          "correct": 2,
+          "eligible": 183,
+          "distance_accuracy": 0.01092896174863388,
+          "distance_loss": 34.87239716743511,
+          "distance_loss_normalized": 0.3487239716743511,
+          "continuous_rounded_hits": 2,
+          "continuous_rounded_accuracy": 0.01092896174863388,
+          "continuous_mae": 35.12095033405908,
+          "legal_pred": 0.2677595628415301,
+          "reach_accuracy": 1.0
+        },
+        "best_updated": true
+      },
+      "splits_opened": [
+        "train",
+        "val_id"
+      ],
+      "warmup_step": 1,
+      "evaluation_path": "C-regression",
+      "rollout_blocks": [
+        "basic",
+        "rollout",
+        "oracle",
+        "natural_errors",
+        "trust_probe"
+      ]
+    }
+  ]
+}
