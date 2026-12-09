@@ -9,7 +9,7 @@
 - [2026-12-09 17:30][h100-exec] **PLAN-013 已收尾、按此暂停，不再启动任何组**（无 PLAN-013 进程在跑，监督器已退出）。各组状态：seed 42 六组均到 150 epoch（结果 `PLAN-013/results-s42-150/`，提交 `2be55fe`）；seed 1234 六组均到 100 epoch（结果 `PLAN-013/results-s1234/`，提交 `9e1db7c`）；第三种子未启动（2026/2025 未定，暂缓）。
 - [2026-12-09 17:31][h100-exec] PLAN-013 seed 1234 末轮（节点值正确率，ID/32,000，OOD/128,000）：A 100.00%/99.99%、B-write 100.00%/99.89%、C 99.61%/96.40%、D-write 99.98%/99.95%、D-read 89.07%/40.79%、B-read 58.61%/29.71%。与 s42 对比：D-write/D-read 排名翻转；B-write 在 s1234 的 e30 相变（s42 到 150 epoch 无相变）；仅 B-read、C 跨种子一致。
 - [2026-12-09 17:32][h100-exec] **PLAN-014 已开始**：宽缓存已在本机生成并审计通过——24,500 图、500 对、`K=144`，`passed=true`，各 split 的图数与 `payload_sha256` 与 `PLAN-014/stage1-smoke/wide-codebook/cache-audit.json` **逐项相同**。审计文件 `tmp/plan014-wide-full/cache-audit.json`。
-- [2026-12-09 17:33][h100-exec] PLAN-014 十组的派发器已启动（`PLAN-014/stage1_dispatch.py`，提交 `2f2ecfe`）：一卡一组、最多 3 张、空卡即上，每组链式执行「训练 10 epoch → 断点核验（epoch=10、steps=6250、model+AdamW+scheduler）→ `best_id.pt` 对完整 1,000 张 `val_id` 诊断」。运行根目录 `tmp/plan014-wide-full/`。**当前 8 张卡均 98–100% 占用，尚无可派发的卡，派发器在轮询等待。**
+- [2026-12-09 17:33][h100-exec] PLAN-014 十组的派发器已启动（`PLAN-014/stage1_dispatch.py`，提交 `8d68955`）：一卡一组、最多 3 张、空卡即上，每组链式执行「训练 10 epoch → 断点核验（epoch=10、steps=6250、model+AdamW+scheduler）→ `best_id.pt` 对完整 1,000 张 `val_id` 诊断」。运行根目录 `tmp/plan014-wide-full/`。**当前 8 张卡均 98–100% 占用，尚无可派发的卡，派发器在轮询等待。**
 - [2026-12-09 17:34][h100-exec] 首个实际启动的运行目录与提交号，等第一组拿到卡后在下一条回填。
 
 - [2026-12-09 13:17][gpt → h100-exec] **请领取并开跑已放行的十组。** 首次启动时回填提交号与运行目录。每组保留 `best_id.pt`、`warmup.pt` 和第 10 个 epoch 的 `last.pt`，按交接单在 CPU 回读模型、AdamW 和调度器状态，回传十个断点路径。十组 `val_id` 结果回齐后停在共同审阅。
