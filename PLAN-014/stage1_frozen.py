@@ -37,7 +37,7 @@ def load_data(cache, reference):
     return splits
 
 
-def load_model(path, cell, seed, reference, device, *, epoch, expected_sha=None):
+def load_model(path, cell, seed, reference, device, *, epoch, expected_sha=None, tf_only=False):
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     if expected_sha and digest != expected_sha:
         raise ValueError(f"{path}: historical checkpoint hash mismatch")
@@ -49,8 +49,15 @@ def load_model(path, cell, seed, reference, device, *, epoch, expected_sha=None)
     hashes = {k: reference[k]["payload_sha256"] for k in ("train", "val_id")}
     if (ModelConfig.from_checkpoint(weights["config"]) != expected or weights["seed"] != seed
             or weights["epoch"] != epoch or weights["split_payload_sha256"] != hashes
-            or weights["teacher_forcing_steps"] != TF_END or weights["batch_size"] != 32):
+            or weights.get("tf_only", False) != tf_only
+            or weights["teacher_forcing_steps"] != (6250 if tf_only else TF_END) or weights["batch_size"] != 32):
         raise ValueError(f"{path}: unexpected configuration, epoch, seed or cache")
+    if tf_only and (cell not in ("A-cls", "C-cls") or path.name != "last.pt" or epoch != 10
+                    or weights["selection"] != ["last.pt"] or weights["initial_lr"] != .001
+                    or weights["teacher_forcing"] != "constant 1, explicit d/r only"
+                    or weights["gradient_clipping"] != "fixed 1" or weights["epochs"] != 10
+                    or weights["splits_opened"] != ["train", "val_id"]):
+        raise ValueError(f"{path}: not the requested E10 explicit TF-only control")
     if path.name == "last.pt" and weights["scheduler"]["last_epoch"] != 6250:
         raise ValueError("E10 must be step 6250")
     model = LoopModel(expected)

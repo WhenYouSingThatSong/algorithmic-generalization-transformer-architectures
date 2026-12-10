@@ -87,12 +87,17 @@ def train_update(model, batch, optimizer, scheduler, slack, *, teacher_prob=0., 
 
 
 @torch.no_grad()
-def terminal_counts(model, batch):
+def terminal_counts(model, batch, *, forced=False):
     """Pool each graph exactly once at its own H. Reach is also assessed separately."""
     model.eval()
     x = batch.inputs
     counts = torch.zeros(8, device=x.valid.device, dtype=torch.float64)
-    for t, out in enumerate(model.rollout(x, int(batch.depth.max())), start=1):
+    def fields(t, distance, reach, hidden):
+        truth, arrived, _ = batch.target(t)
+        return model.fields_from_distance(truth, arrived).to(distance), arrived.to(reach), hidden
+
+    trace = model.rollout(x, int(batch.depth.max()), state_hook=fields) if forced else model.rollout(x, int(batch.depth.max()))
+    for t, out in enumerate(trace, start=1):
         d, reachable, parents = batch.target(t)
         mask = x.valid & ~x.source & (batch.depth == t).unsqueeze(1)
         dist_mask = mask & reachable
@@ -106,10 +111,10 @@ def terminal_counts(model, batch):
     return counts
 
 
-def validation(model, batches, device):
+def validation(model, batches, device, *, forced=False):
     sums = torch.zeros(8, device=device, dtype=torch.float64)
     for batch in batches:
-        sums += terminal_counts(model, batch.to(device))
+        sums += terminal_counts(model, batch.to(device), forced=forced)
     correct, eligible, err, legal, reach_correct, nodes, rounded_hits, abs_error = sums.tolist()
     if not eligible or not nodes:
         raise ValueError("the validation split has no eligible nodes")
@@ -124,8 +129,8 @@ def ranking(val_id):
     return (val_id["distance_accuracy"], -val_id["distance_loss"])
 
 
-def eligible_checkpoint(step, teacher_forcing_steps):
-    return step >= teacher_forcing_steps
+def eligible_checkpoint(step, teacher_forcing_steps, *, tf_only=False):
+    return not tf_only and step >= teacher_forcing_steps
 
 
 def save_checkpoint(path, contents):
@@ -135,11 +140,13 @@ def save_checkpoint(path, contents):
 
 
 def fit(cache, out, config, seed, epochs, batch_size, lr, device, *, teacher_forcing_steps=0,
-        resume_warmup=None, adaptive_clip=False):
+        resume_warmup=None, adaptive_clip=False, tf_only=False):
+    if tf_only and (resume_warmup is not None or teacher_forcing_steps):
+        raise ValueError("constant TF cannot use a scheduled warmup or resume one")
     if epochs <= 0 or batch_size <= 0 or not math.isfinite(lr) or lr <= 0 or teacher_forcing_steps < 0:
         raise ValueError("invalid epochs, batch size, learning rate or teacher forcing duration")
     out.mkdir(parents=True, exist_ok=True)
-    if any((out / name).exists() for name in ("best_id.pt", "last.pt", "training.jsonl", "warmup.pt")):
+    if any((out / name).exists() for name in ("best_id.pt", "last.pt", "training.jsonl", "steps.jsonl", "warmup.pt")):
         raise FileExistsError(f"training output already exists: {out}")
     resume = None
     if resume_warmup is not None:
@@ -175,6 +182,9 @@ def fit(cache, out, config, seed, epochs, batch_size, lr, device, *, teacher_for
                     validation_graphs=len(val_id), split_payload_sha256={
                         "train": train.meta["payload_sha256"], "val_id": val_id.meta["payload_sha256"]},
                     selection=["val_id.distance_accuracy", "-val_id.distance_loss"])
+    if tf_only:
+        settings.update(tf_only=True, teacher_forcing="constant 1, explicit d/r only",
+                        teacher_forcing_steps=epochs * len(train_loader), selection=["last.pt"])
     first_epoch, skip_batches, global_step = 1, 0, 0
     previous_records = []
     loss_sum, max_norm = 0., 0.
@@ -209,7 +219,8 @@ def fit(cache, out, config, seed, epochs, batch_size, lr, device, *, teacher_for
         previous_records = [dict(row, selection_eligible=False, best_updated=False)
                             for row in resume["completed_epochs"]]
         del resume
-    with (out / "training.jsonl").open("x", encoding="utf-8") as log:
+    with (out / "training.jsonl").open("x", encoding="utf-8") as log, \
+            (out / "steps.jsonl").open("x", encoding="utf-8", buffering=1) as steps:
         for record in previous_records:
             log.write(json.dumps(record, allow_nan=False) + "\n")
         for epoch in range(first_epoch, epochs + 1):
@@ -219,11 +230,17 @@ def fit(cache, out, config, seed, epochs, batch_size, lr, device, *, teacher_for
                 if batch_number <= skip_batches:
                     continue
                 global_step += 1
-                prob = teacher_probability(global_step, teacher_forcing_steps)
+                prob = 1. if tf_only else teacher_probability(global_step, teacher_forcing_steps)
                 diagnostics = {}
-                loss, norm = train_update(model, batch.to(device), optimizer, scheduler, slack_rng.randint(2, 6),
+                slack = slack_rng.randint(2, 6)
+                update_lr = optimizer.param_groups[0]["lr"]
+                loss, norm = train_update(model, batch.to(device), optimizer, scheduler, slack,
                                           teacher_prob=prob, teacher_rng=teacher_rng, clip_history=clip_history,
                                           diagnostics=diagnostics)
+                steps.write(json.dumps(dict(step=global_step, epoch=epoch, batch=batch_number,
+                                            slack=slack, lr=update_lr, loss=loss, preclip_norm=norm,
+                                            clipped=norm > diagnostics["clip_limit"], **diagnostics),
+                                       allow_nan=False) + "\n")
                 loss_sum += loss
                 max_norm = max(max_norm, norm)
                 clipped_steps += int(norm > diagnostics["clip_limit"])
@@ -243,12 +260,16 @@ def fit(cache, out, config, seed, epochs, batch_size, lr, device, *, teacher_for
                     del best_ckpt
             metrics = validation(model, val_loader, device)
             score = ranking(metrics)
-            eligible = eligible_checkpoint(global_step, teacher_forcing_steps)
+            if not all(map(math.isfinite, score)):
+                raise ValueError("nonfinite validation score")
+            eligible = eligible_checkpoint(global_step, teacher_forcing_steps, tf_only=tf_only)
             record = dict(epoch=epoch, train_loss=loss_sum / len(train_loader),
                           clipped_steps=clipped_steps, measured_steps=measured_steps,
                           clip_fraction=clipped_steps / measured_steps if measured_steps else None,
                           max_preclip_norm=max_norm, val_id=metrics, selection_eligible=eligible,
                           best_updated=eligible and (best is None or score > best))
+            if tf_only:
+                record["val_id_tf"] = validation(model, val_loader, device, forced=True)
             checkpoint = dict(**settings, epoch=epoch, model=model.state_dict(), val_id=metrics)
             if record["best_updated"]:
                 best = score
