@@ -1,0 +1,53 @@
+{
+  "protocol": "plan014-followup-v1",
+  "baseline": true,
+  "checkpoint": {
+    "file": "last.pt",
+    "sha256": "6c4f3757872c44685d49a85bcdd4713ccd65fea7d7ebe861bf1cb241f0adf758",
+    "cell": "A-cls",
+    "seed": 1234,
+    "epoch": 10,
+    "config": {
+      "arm": "A",
+      "dist_enc": "scalar_fourier",
+      "layers_per_round": 2,
+      "d_model": 256,
+      "n_heads": 4,
+      "ffn_mult": 4,
+      "feedback_grad": "detach",
+      "fourier_max_frequency": 8.0,
+      "nonnegative_output": true,
+      "distance_clamp_grad": "ste",
+      "readout_scale": 1.0,
+      "distance_head_type": "classification",
+      "num_distance_classes": 144,
+      "classification_channel": "codebook"
+    },
+    "historical_val": {
+      "correct": 22110,
+      "eligible": 22112,
+      "distance_accuracy": 0.9999095513748191,
+      "distance_loss": 0.00010314527700900821,
+      "distance_loss_normalized": 1.0314527700900821e-06,
+      "continuous_rounded_hits": 22109,
+      "continuous_rounded_accuracy": 0.9998643270622286,
+      "continuous_mae": 0.0005612553740203294,
+      "legal_pred": 0.9999547756874095,
+      "reach_accuracy": 1.0
+    }
+  },
+  "device": "cuda",
+  "torch_version": "2.6.0+cu124",
+  "files": {
+    "follow-rollout.csv": "c8917573bf9bafd3acc2d1371f0a140257bde890ae1747a5490e420c80c971b9",
+    "hidden-delay.csv": "38618ce2b13ca8df08ba1ae55ab5ff32429ee4cf8a1713e6adeb6cdde7aa5f99",
+    "hidden.md": "36848569f1686bc3d17f88b235ef5b8896f1a86058524b286f57b296dc984dec",
+    "injection-cases.csv": "e1b5f3bc35335a2c88519aa61c61b8dffa8710c39bf5068ff7ac269fd761280c",
+    "injection-rounds.csv": "8b01dc5ff19cd8e39cfc04e0312abeed89fb5b4b053964752718980c4a3df1e2",
+    "injection-summary.csv": "d827545060c24211a251974ac1379f5bfdbd162e4741f347b18c6b8af5e0aef3",
+    "injection.md": "626152f1107f637447b60a288d17ab46cd4dbfbdf465a263fee106dfc9074fdb",
+    "recovery-episodes.csv": "2fa8faca9927a3e9453a28a6055c6644ab32f28c1b074e91f0b5c0cdb0ec4e4f",
+    "recovery-summary.csv": "3cb412c541678b1a7e0f383b9f82cc282bcab2520dd55a397752f6d4fb4a9cc5",
+    "recovery.md": "34335f49ef128291598aef851a553ba803c7b05dc4fec62f77ca56895045b84c"
+  }
+}

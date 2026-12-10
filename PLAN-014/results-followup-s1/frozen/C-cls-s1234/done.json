@@ -1,0 +1,56 @@
+{
+  "protocol": "plan014-followup-v1",
+  "baseline": true,
+  "checkpoint": {
+    "file": "last.pt",
+    "sha256": "d9264f142c357e1602e4093d600b1a970666c8ca72f8fc3104ec54f9f21a6d92",
+    "cell": "C-cls",
+    "seed": 1234,
+    "epoch": 10,
+    "config": {
+      "arm": "C",
+      "dist_enc": "scalar_fourier",
+      "layers_per_round": 2,
+      "d_model": 256,
+      "n_heads": 4,
+      "ffn_mult": 4,
+      "feedback_grad": "detach",
+      "fourier_max_frequency": 8.0,
+      "nonnegative_output": true,
+      "distance_clamp_grad": "ste",
+      "readout_scale": 1.0,
+      "distance_head_type": "classification",
+      "num_distance_classes": 144,
+      "classification_channel": "codebook"
+    },
+    "historical_val": {
+      "correct": 22112,
+      "eligible": 22112,
+      "distance_accuracy": 1.0,
+      "distance_loss": 2.0403700986445926e-06,
+      "distance_loss_normalized": 2.0403700986445927e-08,
+      "continuous_rounded_hits": 22112,
+      "continuous_rounded_accuracy": 1.0,
+      "continuous_mae": 0.000267621857557559,
+      "legal_pred": 1.0,
+      "reach_accuracy": 1.0
+    }
+  },
+  "device": "cuda",
+  "torch_version": "2.6.0+cu124",
+  "files": {
+    "follow-rollout.csv": "9439905ddb63ed4ba1c105fcdb8fb921d705fbf614e4dd828f40849c661adb64",
+    "hidden-delay.csv": "f424c7ffb3b82cb8aa38dc58bb933c6937987b0fd541b714b880a3e7f8e1d139",
+    "hidden-dynamics.csv": "4bcb89c652be8f52209a8f1a272e6491e1043c694e245a040d3bad7420fd837c",
+    "hidden-single-swap.csv": "1e5ba78c4a4c8822ef43c28535e8bdc1d7a426d6f8b814139f9d0920cb741863",
+    "hidden-swap.csv": "09e634276621b8ae51849b7df318004ff38ddc7a85bdddb1dd3135bf7bdff4da",
+    "hidden.md": "8463a9c92638c942d67a4c8258b736681cfc3b2b6a66ff0433e7e87d8aba9dbd",
+    "injection-cases.csv": "8dcd35911188adf93171410e247a20ef971f98df589994e8d77d4166f976eebb",
+    "injection-rounds.csv": "e1bedfc9b8f1f381e9202145d26a33bc1fb63fca75b298eca5ca2af1a7cc0dab",
+    "injection-summary.csv": "5c8e23a243a189714aeb11c2bfef06c3657ccf4f612f2f67325ec6ba412dadeb",
+    "injection.md": "e62e95527dd074a05ac7d40ca7fe64e1f0dbbee65e1cd69f81e7a778cc2426d1",
+    "recovery-episodes.csv": "9cee2c27ad975b935f9149219e076728f5a3fbf795a6d2e0a2e4562867b51161",
+    "recovery-summary.csv": "3a001b7af0c693e7ba49ca0ac4b91761085f24864e481a1b9f4dcb84dfb92b76",
+    "recovery.md": "6d803fcf365e45cb272db33e092aea6973b3899198e3d5b8d2791469b4080373"
+  }
+}

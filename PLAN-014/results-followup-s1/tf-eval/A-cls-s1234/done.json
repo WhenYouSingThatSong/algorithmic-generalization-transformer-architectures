@@ -1,0 +1,62 @@
+{
+  "protocol": "plan014-followup-v1",
+  "baseline": false,
+  "checkpoint": {
+    "file": "last.pt",
+    "sha256": "28b72977b2a8fae3ac9e957a016292a070a3585bdd98ef01941fec8a280fa2b9",
+    "cell": "A-cls",
+    "seed": 1234,
+    "epoch": 10,
+    "config": {
+      "arm": "A",
+      "dist_enc": "scalar_fourier",
+      "layers_per_round": 2,
+      "d_model": 256,
+      "n_heads": 4,
+      "ffn_mult": 4,
+      "feedback_grad": "detach",
+      "fourier_max_frequency": 8.0,
+      "nonnegative_output": true,
+      "distance_clamp_grad": "ste",
+      "readout_scale": 1.0,
+      "distance_head_type": "classification",
+      "num_distance_classes": 144,
+      "classification_channel": "codebook"
+    },
+    "historical_val": {
+      "correct": 22112,
+      "eligible": 22112,
+      "distance_accuracy": 1.0,
+      "distance_loss": 2.2331629175908e-06,
+      "distance_loss_normalized": 2.2331629175908e-08,
+      "continuous_rounded_hits": 22112,
+      "continuous_rounded_accuracy": 1.0,
+      "continuous_mae": 0.00018998785362229852,
+      "legal_pred": 1.0,
+      "reach_accuracy": 1.0
+    }
+  },
+  "device": "cuda",
+  "torch_version": "2.6.0+cu124",
+  "files": {
+    "depth20/clean-control.csv": "a170a7613de1bac020cad196fe549eed016f6607f47e2854299a20484c32ae73",
+    "depth20/injection-by-budget.csv": "5441cd53023655e11bb9f15209f0449463bc4e2da122b1163d1f9d3b6595709a",
+    "depth20/injection-cases.csv": "0e133b8b4f9c92565afb899a913d77fe90678f5464a71d1053f0c4151b35fa72",
+    "depth20/injection-summary.csv": "599ffe7ead59dd267abe02a8a11132f9876cba4291a66dee7f7d8b9066337278",
+    "follow-rollout.csv": "94e9260afea06a6aef4ae5fba8eb4b32705cfe20a2f10540f1f3136129be4b64",
+    "hidden-delay.csv": "a09f339b632d9484e5d1638280b9054cb9aebb78978670d23eb63617fedf3e0f",
+    "hidden.md": "e5c604244b80e0710e956c979f8842a49a41953b38aa113b7661012fc4e6d2bc",
+    "injection-cases.csv": "23ad3dd2649c8a48a37a23763931b5aad78f9a0905db78afb320825adefcf90b",
+    "injection-rounds.csv": "32308773fd012df659b0864ab6d402a39eb73809a5bda2c2a7d8534aa01befbb",
+    "injection-summary.csv": "f12391345d089f29f0829bf242bf210bf687316ae6601f792593c5bafc80bfe4",
+    "injection.md": "6a100531c2e83e33c3ea155b8b77d5bca64afb78b42cfb6431777d5f88e8c073",
+    "recovery-episodes.csv": "aa39cb2bde581b46700d1a7d32aaf1c08ac90c1d6fed02ca2e51c0ff758c2765",
+    "recovery-summary.csv": "85e141a690da8b1905810621e070f5126be48663bda1718498e819749412f3dc",
+    "recovery.md": "c84ac19ce1d20cfec2f3ff4771c6b68a12d3b63a281382ca7a13eb2bce2b9618",
+    "test-shift.csv": "5afceae3bb7b820c577b747bb1bddab26233a3d1ce06616a4781652f10d8ef54",
+    "test_id/clean-control.csv": "dc38c36cc926ba5914280f1864a09195c120ecaaef9065e26af6b31f407ec30d",
+    "test_id/injection-by-budget.csv": "cfbce6446001c8246c6c982dcaa7eeeedb6e2293d8e1216bd5e83d33ac7393cc",
+    "test_id/injection-cases.csv": "7c6d56b4df4a16a753596b0f67174e32436f386ea7dd9fa18784cee60ad7c9bc",
+    "test_id/injection-summary.csv": "db43e4069ebaa90fe4089067d4a0ab27f63996c4d6ab061372522790dbdd5312"
+  }
+}

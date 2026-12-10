@@ -1,0 +1,30 @@
+{
+  "checkpoints": {
+    "A-cls-s42": "4fbfb6a647622fb76f59c0bc12ec1625989f4b9b8d267c3dd21eb9b34909c560",
+    "A-cls-s1234": "28b72977b2a8fae3ac9e957a016292a070a3585bdd98ef01941fec8a280fa2b9",
+    "C-cls-s42": "976027bc263475a6662ce3d4218913fbbf520085e84ef73ecbad7f2c2b828b6a",
+    "C-cls-s1234": "9ce0597c09b30f1e5559b238423e75ed5d9069358dc405e2549e922d31aaf0de"
+  },
+  "files": {
+    "hidden-delay.csv": "38eada7c1bc19fa3aa6e0528cf39fa38eadc4aaf0c6ed0d521e9d7770dad004a",
+    "test-shift.csv": "247aedaebfccbdc10a645dfdaa78b08128ac4489fcdab9dffa543cf1864f553f",
+    "hidden-decoding.csv": "7d25ca90afbb619fec8db0c1c320f2df424bcc091acbf2cfa9b5f9018dd065c8",
+    "C-cls-s42-steps.jsonl": "d1734cabbb8f01ae3ef3a4b2d20e836f9d026ae4824e9ed3d3b1455d8658ad3c",
+    "A-cls-s1234-steps.jsonl": "c9c574808394086670fd6c772ace150847253b272b3138f65b76f977f3cc99b6",
+    "C-cls-s42-training.jsonl": "247174c51b74c45ca0e8a9aa2963c5c9dc5e90d1dbdea55fd1df79fca76208cc",
+    "low5-trajectory.csv": "53769ff61076b7b6a5c7c7e8ac660ecc7756f8adc2ab74c580e515ea92a18d3e",
+    "hidden-ablation.csv": "02f3ca36c68c10c656f9e091363c48d36a18dedb53030caed12fa21f39149e33",
+    "A-cls-s1234-training.jsonl": "2eb9a3664224de1d13b3c0043a1e1e2aaaa22e9764fe724495d29ab592077c13",
+    "hidden-swap.csv": "c4fee8adbd4e07e5bf94bd8688a9ba7c32ca6d601ad0cc0c55acadd72c7d2534",
+    "recovery-summary.csv": "f894fed915bf4e8e8cd60bec505b753db417ba75eea0f287456d197de4f9e154",
+    "TF-only\u5bf9\u7167.md": "cf8bcf3039e8fc7473b827686e72ab76181de38ad0c549ffe18e353afa07178d",
+    "follow-rollout.csv": "8212330b3473db48475dd88303521996732c91fe07774871163c6cc2f623ba7b",
+    "injection-summary.csv": "0fe631ee8b2e81627d70fece37672a40a141e0aa4b293118982a5f511b2faebd",
+    "hidden-single-swap.csv": "80ca1c89f7b38521ef90c7d6c6f66117a7814b07c9d351c11b433ed6e67d0104",
+    "A-cls-s42-steps.jsonl": "44365cef6b3624664b79fc7558bb78556e6401b46c7713e5e52ac92f060de26d",
+    "A-cls-s42-training.jsonl": "4b315ad9daf9411269a46fd164c3eb259ec5670f58dd1384b76e62ca4b7a28d5",
+    "hidden-dynamics.csv": "6f4f3e2608ec007ee213044f6a295eab76f1eeb65e84aff113b597c2ee13bd7f",
+    "C-cls-s1234-steps.jsonl": "ff041d06fdbc8913b98265e4aa4a5d90b5551dc4f78393ee77e79ff941f5ce2e",
+    "C-cls-s1234-training.jsonl": "94e09f70a1fbdfdf77fcb4c25a010787098ecb9ccf2bacdd5be8ff5dbeeb54e7"
+  }
+}
