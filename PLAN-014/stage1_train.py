@@ -124,6 +124,10 @@ def ranking(val_id):
     return (val_id["distance_accuracy"], -val_id["distance_loss"])
 
 
+def eligible_checkpoint(step, teacher_forcing_steps):
+    return step >= teacher_forcing_steps
+
+
 def save_checkpoint(path, contents):
     scratch = path.with_suffix(".tmp")
     torch.save(contents, scratch)
@@ -200,9 +204,10 @@ def fit(cache, out, config, seed, epochs, batch_size, lr, device, *, teacher_for
         loss_sum, max_norm = resume["epoch_loss_sum"], resume["epoch_max_norm"]
         clipped_steps = resume.get("epoch_clipped_steps", 0)
         measured_steps = resume.get("epoch_measured_steps", 0)
-        best, previous_records = resume["best_score"], resume["completed_epochs"]
-        if resume["best_checkpoint"] is not None:
-            save_checkpoint(out / "best_id.pt", resume["best_checkpoint"])
+        # All completed epochs precede this mid-epoch TF boundary. Older
+        # warmup snapshots may carry an ineligible best from those epochs.
+        previous_records = [dict(row, selection_eligible=False, best_updated=False)
+                            for row in resume["completed_epochs"]]
         del resume
     with (out / "training.jsonl").open("x", encoding="utf-8") as log:
         for record in previous_records:
@@ -238,10 +243,12 @@ def fit(cache, out, config, seed, epochs, batch_size, lr, device, *, teacher_for
                     del best_ckpt
             metrics = validation(model, val_loader, device)
             score = ranking(metrics)
+            eligible = eligible_checkpoint(global_step, teacher_forcing_steps)
             record = dict(epoch=epoch, train_loss=loss_sum / len(train_loader),
                           clipped_steps=clipped_steps, measured_steps=measured_steps,
                           clip_fraction=clipped_steps / measured_steps if measured_steps else None,
-                          max_preclip_norm=max_norm, val_id=metrics, best_updated=best is None or score > best)
+                          max_preclip_norm=max_norm, val_id=metrics, selection_eligible=eligible,
+                          best_updated=eligible and (best is None or score > best))
             checkpoint = dict(**settings, epoch=epoch, model=model.state_dict(), val_id=metrics)
             if record["best_updated"]:
                 best = score
