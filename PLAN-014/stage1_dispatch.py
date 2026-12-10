@@ -116,7 +116,7 @@ def main():
     parser.add_argument("--seeds", type=int, nargs="+", default=[42, 1234])
     parser.add_argument("--max-cards", type=int, default=3)
     parser.add_argument("--min-free-mib", type=int, default=4000)
-    parser.add_argument("--poll-seconds", type=int, default=60)
+    parser.add_argument("--poll-seconds", type=int, default=15)
     parser.add_argument("--threads", type=int, default=8)
     parser.add_argument("--epochs", type=int, default=10)
     parser.add_argument("--retries", type=int, default=2)
@@ -133,18 +133,23 @@ def main():
         if (time.time() - started) / 3600 > args.max_hours:
             log("max-hours reached; stopping")
             break
+        freed = []
         for gpu in list(running):
             process, job = running[gpu]
             if process.poll() is None:
                 continue
             ok, why = process.result
             del running[gpu]
+            freed.append(gpu)
             log(f"GPU {gpu} freed: {job[1]}-s{job[0]} -> {why}")
             if not ok and attempts.get(job, 0) < args.retries:
                 attempts[job] = attempts.get(job, 0) + 1
                 pending.insert(0, job)
                 log(f"requeue {job[1]}-s{job[0]} attempt {attempts[job]}")
-        for gpu in free_cards(set(running), args.min_free_mib):
+        # A card we already hold stays ours: refill it before considering any other card.
+        candidates = [g for g in freed if g not in running]
+        candidates += [g for g in free_cards(set(running), args.min_free_mib) if g not in candidates]
+        for gpu in candidates:
             if len(running) >= args.max_cards or not pending:
                 break
             job = pending.pop(0)
