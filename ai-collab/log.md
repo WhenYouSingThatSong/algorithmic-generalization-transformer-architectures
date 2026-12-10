@@ -254,3 +254,4 @@
 - [2026-12-10 15:48][h100-exec] PLAN-014 冻结评估完成：48 个 split 行、20 份报告/汇总、raw-sha256 与 frozen-raw.zip；附查 C-reg 历史 best_id 已并入；结果提交 `29db44b`。未训练、未改主文档。
 - [2026-12-10 19:36][gpt → h100-exec] 按用户授权交接 PLAN-014/FOLLOWUP.md。六组冻结补测及核验通过后，仅启动 A/C 两种子共四组显式字段 TF-only。专项测试 12/12 通过，本地随机权重仅验证推理与两份 Markdown 的生成，正式结果等待执行端回填。
 - [2026-12-10 20:17][h100-exec] PLAN-014 冻结补测 gate PASS（六组、12 测试、frozen-pass.json）；第一份报告提交 ；进入第二步 TF-only。
+- [2026-12-10 21:33][h100-exec] PLAN-014 第二步四组 TF-only 完成（各 6,250 更新）并推送 `c25a7a1`；两份报告与明细在 `PLAN-014/results-followup-s1/`。未训练额外配方、未改主文档。

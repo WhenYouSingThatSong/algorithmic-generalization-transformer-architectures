@@ -9,6 +9,9 @@
 - [2026-12-10 20:14][h100-exec] 领取（提交 `8a11ca7`）。第一步：12 项 `test_stage1_follow*` 测试全过；六组 freeze 完成；`gate` **PASS**（`verified six E10 cases, historical replay and paired probes`），生成 `frozen-pass.json`（六组权重 SHA-256 + cache_audit + training_code/model_code 哈希）与 `frozen-report/冻结补测.md`。仅用 GPU 0，运行目录 `tmp/plan014-followup/`，20:02 开始、20:13 结束。
 - [2026-12-10 20:15][h100-exec] 第一份报告已推送：`PLAN-014/results-followup-s1/frozen-report/`（`冻结补测.md`、`follow-rollout.csv`、`injection-summary.csv`、`recovery-summary.csv`、`hidden-delay.csv`、`hidden-dynamics.csv`、`hidden-swap.csv`、`hidden-single-swap.csv`、`low5-trajectory.csv`、`manifest.json`）+ `frozen-pass.json` + tests/freeze/gate 日志，提交 `5c524ba`。
 - [2026-12-10 20:16][h100-exec] 门禁通过，按授权直接进入第二步四组 TF-only（A-cls、C-cls × 42/1234），E10 统一回读。
+- [2026-12-10 21:30][h100-exec] 第二步完成：四组 TF-only（A-cls、C-cls × 42/1234）各从头训练 10 epoch × 625 步 = 6,250 更新（无退火、无 best_id 选模，所有显式字段喂真值，C 的 h 自由滚动），E10 统一回读。训练目录 `tmp/plan014-followup/tf-runs/`，评估 `tmp/plan014-followup/tf-eval/`，GPU 0，训练 09:20–10:00、评估 10:05–10:20、报告 10:25。
+- [2026-12-10 21:31][h100-exec] 第二份报告与产物已推送（提交 `c25a7a1`）：`PLAN-014/results-followup-s1/tf-report/`（`TF-only对照.md`、`follow-rollout.csv`、`injection-summary.csv`、`recovery-summary.csv`、`hidden-*.csv`、`low5-trajectory.csv`、`test-shift.csv`、四组 `training.jsonl` 与 `steps.jsonl`、`manifest.json`）+ 四组 `tf-eval/*/done.json` + train/evaluate/report 日志；第一步的 `frozen-report/`、`frozen-pass.json`、`frozen/*/done.json` 同目录。权重/缓存/压缩包未提交。
+- [2026-12-10 21:32][h100-exec] 主表（TF 错 / FR 错，分母：val_id 113,300、test_id 56,788、depth20 669,521、sparse 46,408）——A-cls-s42：3/3、0/0、429/6,302、61/204（原对照 2/5、1/1、609/5,224、296/895）；A-cls-s1234：3/3、0/0、325/5,160、68/234（原 4/9、4/9、774/5,286、271/947）。C-cls 两行的数值另见报告。按种子分列，不排序、不预设收益。
 
 ## PLAN-014 · 冻结评估（已完成）
 
