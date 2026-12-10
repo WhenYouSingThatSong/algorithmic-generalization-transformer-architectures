@@ -1,0 +1,17 @@
+test_delayed_controls_and_matched_reference (test_stage1_follow_hidden.HiddenFollowTests.test_delayed_controls_and_matched_reference) ... ok
+test_single_node_swap_and_empty_denominator (test_stage1_follow_hidden.HiddenFollowTests.test_single_node_swap_and_empty_denominator) ... ok
+test_replay (test_stage1_follow_inject.TestFollowInject.test_replay) ... ok
+test_verify_all (test_stage1_follow_inject.TestFollowInject.test_verify_all) ... ok
+test_first_relapse_and_censoring (test_stage1_follow_rollout.FollowTest.test_first_relapse_and_censoring) ... ok
+test_native_agreement_with_original_and_extra_windows (test_stage1_follow_rollout.FollowTest.test_native_agreement_with_original_and_extra_windows) ... ok
+test_onset_and_step_distinct_and_unreachable_mask (test_stage1_follow_rollout.FollowTest.test_onset_and_step_distinct_and_unreachable_mask) ... ok
+test_low5_trajectory_bins (test_stage1_followup.FollowupTests.test_low5_trajectory_bins) ... ok
+test_missing_receipt_and_mutation (test_stage1_followup.FollowupTests.test_missing_receipt_and_mutation) ... ok
+test_old_replay_and_rejection (test_stage1_followup.FollowupTests.test_old_replay_and_rejection) ... ok
+test_selection_and_step_logging_with_mock_updates (test_stage1_followup.FollowupTests.test_selection_and_step_logging_with_mock_updates) ... ok
+test_terminal_tf_matches_rollout (test_stage1_followup.FollowupTests.test_terminal_tf_matches_rollout) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 8.910s
+
+OK

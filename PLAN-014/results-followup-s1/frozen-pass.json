@@ -1,0 +1,15 @@
+{
+  "protocol": "plan014-followup-v1",
+  "passed": true,
+  "cases": {
+    "A-cls-s42": "1e5abc6f19802c27a75a9438c455bf20b960d3da867182b5b6f0735d49b9c900",
+    "A-cls-s1234": "a4d439d3d2171244e0557a5f871fa8da303e1b70f01aac7da8d542035eddb38a",
+    "C0-cls-s42": "1416e6f3c6f7daa44aac9a3c9570e2816be320e78f5b78ca1fac6ef2d9bdbdd4",
+    "C0-cls-s1234": "498fb758ccce69130a46514c64bbed3fec916d2a8c353bcb3db3e38a2c5f821b",
+    "C-cls-s42": "0c8c619c87b99f03647ec160891cdf3c6b812fe1f8a969f41148c323ef05c10c",
+    "C-cls-s1234": "f32c6a7a9ba64fda393a5328237d2bfa2ce8fe30110392f8d1d9324866c3d7b3"
+  },
+  "cache_audit": "7c40ffa7027ad2b3d6c1cc79eba4190942069e8221b9a888538619d386821bbf",
+  "training_code": "2ef5038ff3e816df6e71bdc66e5ef8083c5890182d422d9663f140b85b4a2f3d",
+  "model_code": "a569f832ff3a55c18e802ada5e45b486ce5ad62c76c41b228445eaa8754d4d2a"
+}

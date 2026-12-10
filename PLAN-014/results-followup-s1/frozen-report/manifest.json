@@ -1,0 +1,21 @@
+{
+  "checkpoints": {
+    "A-cls-s42": "ac4d572f2f2ca6c62af6aa4b7b1c0d243cec3b37025f15aa0a1f1c4a0814423c",
+    "A-cls-s1234": "6c4f3757872c44685d49a85bcdd4713ccd65fea7d7ebe861bf1cb241f0adf758",
+    "C0-cls-s42": "ff1470a1db9773a45ffc88830f5ae927aaa8feeccab22e4d200c94f47318ea89",
+    "C0-cls-s1234": "b89f991ba59623ce5b1dc975640bc02461ea3f3ed720566ec5626f12fe4819a9",
+    "C-cls-s42": "953a32442303a5c870bd7601931951d8edb217d3e98a36d792878bb6b59593aa",
+    "C-cls-s1234": "d9264f142c357e1602e4093d600b1a970666c8ca72f8fc3104ec54f9f21a6d92"
+  },
+  "files": {
+    "hidden-delay.csv": "72f208ff34f2f248d17d4acddc984646e7b5814910a4b8c67724213186ca6cb0",
+    "low5-trajectory.csv": "f32ec140bd629b2f209b884962408d4764ecd7c44e1d6cd0a4fd85862353e742",
+    "hidden-swap.csv": "2e49a438d588991665d2ac45bc9695d2868cbbe974256d6d31ed694a8a57b420",
+    "recovery-summary.csv": "b9334eebb5070557a646ee0239b2b9ed4c0dc90ece0d104d5bcb96045b390325",
+    "\u51bb\u7ed3\u8865\u6d4b.md": "682349c0c1f5f7c2bcac30b192c64b21b8b2529474925ff7001baef1f9c91335",
+    "follow-rollout.csv": "af08acfd5a04d7c62435d9bd3e4055a3dfffb210e03ff292e1245ef8a2d860bf",
+    "injection-summary.csv": "f4b6f8f78daef214fd852b90e08817237b2c7eb1cecb0c007d774a569be0b13c",
+    "hidden-single-swap.csv": "cea83754c332badfa1c995c1a063ede11b1f861704c2ae484ce1bb87cd296807",
+    "hidden-dynamics.csv": "bb46417ee2514f034b6877e9424466b9915fe4c0999c7d547f2cbaa471feb062"
+  }
+}
