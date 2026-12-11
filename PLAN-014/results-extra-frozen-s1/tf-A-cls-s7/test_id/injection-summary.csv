@@ -1,0 +1,4 @@
+direction,mode,attempted,eligible_nodes,eligible_graphs,recovered_graphs,censored_graphs,mean_extra_recovered,median_extra_recovered,clean_next_node_sum,clean_next_node_mean,next_node_sum,next_node_mean,end_node_sum,end_node_mean,clean_end_graph_sum,clean_end_graph_mean,end_graph_sum,end_graph_mean,clean_next_self_sum,clean_next_self_mean,injected_next_self_sum,injected_next_self_mean
+low,fields,500,500,500,488,12,0.4385245901639344,0.0,500,1.0,227,0.454,496,0.992,500,1.0,488,0.976,190.76693506538868,0.3815338701307774,403.0905792415142,0.8061811584830284
+high,fields,500,500,500,500,0,-0.002,0.0,500,1.0,500,1.0,500,1.0,500,1.0,500,1.0,190.76693506538868,0.3815338701307774,56.17380006071835,0.1123476001214367
+ghost,fields,500,500,500,474,26,2.4261603375527425,2.0,500,1.0,5,0.01,485,0.97,500,1.0,474,0.948,419.0702613303438,0.8381405226606876,457.0643371939659,0.9141286743879318

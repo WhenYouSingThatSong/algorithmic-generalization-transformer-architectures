@@ -1,0 +1,3 @@
+mode,direction,node_rounds,true_delta,mean_true_delta,mean_decision_delta,mean_abs_decision_residual,mean_continuous_delta,mean_abs_continuous_residual,exact_translation,within_1_fraction,within_2_fraction,within_5_fraction
+teacher_forced,all,113300,100,100.0,100.00000882612532,8.8261253309797e-06,99.9993579710298,0.0006594109261656691,0.9999911738746691,1.0,1.0,1.0
+free_run,all,113300,100,100.0,100.00009708737863,9.70873786407767e-05,99.99944961924945,0.0007511582673385094,0.9999029126213592,1.0,1.0,1.0

@@ -1,0 +1,1059 @@
+{
+ "cases": 35,
+ "step_logs_ok": 35,
+ "epoch_logs_ok": 35,
+ "trajectory_tables": 210,
+ "problems": [],
+ "per_case": {
+  "clean-A-cls-s2024": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ],
+    [
+     "test_id",
+     28092
+    ],
+    [
+     "depth12",
+     6000
+    ],
+    [
+     "depth16",
+     8000
+    ],
+    [
+     "depth20",
+     35000
+    ],
+    [
+     "width",
+     3268
+    ],
+    [
+     "shift",
+     3092
+    ],
+    [
+     "sparse",
+     27738
+    ]
+   ]
+  },
+  "clean-A-cls-s2025": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ],
+    [
+     "test_id",
+     28092
+    ],
+    [
+     "depth12",
+     6000
+    ],
+    [
+     "depth16",
+     8000
+    ],
+    [
+     "depth20",
+     35000
+    ],
+    [
+     "width",
+     3268
+    ],
+    [
+     "shift",
+     3092
+    ],
+    [
+     "sparse",
+     27738
+    ]
+   ]
+  },
+  "clean-A-cls-s2026": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ],
+    [
+     "test_id",
+     28092
+    ],
+    [
+     "depth12",
+     6000
+    ],
+    [
+     "depth16",
+     8000
+    ],
+    [
+     "depth20",
+     35000
+    ],
+    [
+     "width",
+     3268
+    ],
+    [
+     "shift",
+     3092
+    ],
+    [
+     "sparse",
+     27738
+    ]
+   ]
+  },
+  "clean-A-cls-s7": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ],
+    [
+     "test_id",
+     28092
+    ],
+    [
+     "depth12",
+     6000
+    ],
+    [
+     "depth16",
+     8000
+    ],
+    [
+     "depth20",
+     35000
+    ],
+    [
+     "width",
+     3268
+    ],
+    [
+     "shift",
+     3092
+    ],
+    [
+     "sparse",
+     27738
+    ]
+   ]
+  },
+  "clean-A-cls-s7777": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ],
+    [
+     "test_id",
+     28092
+    ],
+    [
+     "depth12",
+     6000
+    ],
+    [
+     "depth16",
+     8000
+    ],
+    [
+     "depth20",
+     35000
+    ],
+    [
+     "width",
+     3268
+    ],
+    [
+     "shift",
+     3092
+    ],
+    [
+     "sparse",
+     27738
+    ]
+   ]
+  },
+  "clean-A-reg-s2024": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ]
+   ]
+  },
+  "clean-A-reg-s2025": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ]
+   ]
+  },
+  "clean-A-reg-s2026": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ]
+   ]
+  },
+  "clean-A-reg-s7": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ]
+   ]
+  },
+  "clean-A-reg-s7777": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ]
+   ]
+  },
+  "clean-C-cls-s2024": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ],
+    [
+     "test_id",
+     28092
+    ],
+    [
+     "depth12",
+     6000
+    ],
+    [
+     "depth16",
+     8000
+    ],
+    [
+     "depth20",
+     35000
+    ],
+    [
+     "width",
+     3268
+    ],
+    [
+     "shift",
+     3092
+    ],
+    [
+     "sparse",
+     27738
+    ]
+   ]
+  },
+  "clean-C-cls-s2025": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ],
+    [
+     "test_id",
+     28092
+    ],
+    [
+     "depth12",
+     6000
+    ],
+    [
+     "depth16",
+     8000
+    ],
+    [
+     "depth20",
+     35000
+    ],
+    [
+     "width",
+     3268
+    ],
+    [
+     "shift",
+     3092
+    ],
+    [
+     "sparse",
+     27738
+    ]
+   ]
+  },
+  "clean-C-cls-s2026": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ],
+    [
+     "test_id",
+     28092
+    ],
+    [
+     "depth12",
+     6000
+    ],
+    [
+     "depth16",
+     8000
+    ],
+    [
+     "depth20",
+     35000
+    ],
+    [
+     "width",
+     3268
+    ],
+    [
+     "shift",
+     3092
+    ],
+    [
+     "sparse",
+     27738
+    ]
+   ]
+  },
+  "clean-C-cls-s7": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ],
+    [
+     "test_id",
+     28092
+    ],
+    [
+     "depth12",
+     6000
+    ],
+    [
+     "depth16",
+     8000
+    ],
+    [
+     "depth20",
+     35000
+    ],
+    [
+     "width",
+     3268
+    ],
+    [
+     "shift",
+     3092
+    ],
+    [
+     "sparse",
+     27738
+    ]
+   ]
+  },
+  "clean-C-cls-s7777": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ],
+    [
+     "test_id",
+     28092
+    ],
+    [
+     "depth12",
+     6000
+    ],
+    [
+     "depth16",
+     8000
+    ],
+    [
+     "depth20",
+     35000
+    ],
+    [
+     "width",
+     3268
+    ],
+    [
+     "shift",
+     3092
+    ],
+    [
+     "sparse",
+     27738
+    ]
+   ]
+  },
+  "clean-C-reg-s2024": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ]
+   ]
+  },
+  "clean-C-reg-s2025": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ]
+   ]
+  },
+  "clean-C-reg-s2026": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ]
+   ]
+  },
+  "clean-C-reg-s7": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ]
+   ]
+  },
+  "clean-C-reg-s7777": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ]
+   ]
+  },
+  "clean-C0-cls-s2024": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ],
+    [
+     "test_id",
+     28092
+    ],
+    [
+     "depth12",
+     6000
+    ],
+    [
+     "depth16",
+     8000
+    ],
+    [
+     "depth20",
+     35000
+    ],
+    [
+     "width",
+     3268
+    ],
+    [
+     "shift",
+     3092
+    ],
+    [
+     "sparse",
+     27738
+    ]
+   ]
+  },
+  "clean-C0-cls-s2025": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ],
+    [
+     "test_id",
+     28092
+    ],
+    [
+     "depth12",
+     6000
+    ],
+    [
+     "depth16",
+     8000
+    ],
+    [
+     "depth20",
+     35000
+    ],
+    [
+     "width",
+     3268
+    ],
+    [
+     "shift",
+     3092
+    ],
+    [
+     "sparse",
+     27738
+    ]
+   ]
+  },
+  "clean-C0-cls-s2026": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ],
+    [
+     "test_id",
+     28092
+    ],
+    [
+     "depth12",
+     6000
+    ],
+    [
+     "depth16",
+     8000
+    ],
+    [
+     "depth20",
+     35000
+    ],
+    [
+     "width",
+     3268
+    ],
+    [
+     "shift",
+     3092
+    ],
+    [
+     "sparse",
+     27738
+    ]
+   ]
+  },
+  "clean-C0-cls-s7": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ],
+    [
+     "test_id",
+     28092
+    ],
+    [
+     "depth12",
+     6000
+    ],
+    [
+     "depth16",
+     8000
+    ],
+    [
+     "depth20",
+     35000
+    ],
+    [
+     "width",
+     3268
+    ],
+    [
+     "shift",
+     3092
+    ],
+    [
+     "sparse",
+     27738
+    ]
+   ]
+  },
+  "clean-C0-cls-s7777": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ],
+    [
+     "test_id",
+     28092
+    ],
+    [
+     "depth12",
+     6000
+    ],
+    [
+     "depth16",
+     8000
+    ],
+    [
+     "depth20",
+     35000
+    ],
+    [
+     "width",
+     3268
+    ],
+    [
+     "shift",
+     3092
+    ],
+    [
+     "sparse",
+     27738
+    ]
+   ]
+  },
+  "tf-A-cls-s2024": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ],
+    [
+     "test_id",
+     28092
+    ],
+    [
+     "depth12",
+     6000
+    ],
+    [
+     "depth16",
+     8000
+    ],
+    [
+     "depth20",
+     35000
+    ],
+    [
+     "width",
+     3268
+    ],
+    [
+     "shift",
+     3092
+    ],
+    [
+     "sparse",
+     27738
+    ]
+   ]
+  },
+  "tf-A-cls-s2025": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ],
+    [
+     "test_id",
+     28092
+    ],
+    [
+     "depth12",
+     6000
+    ],
+    [
+     "depth16",
+     8000
+    ],
+    [
+     "depth20",
+     35000
+    ],
+    [
+     "width",
+     3268
+    ],
+    [
+     "shift",
+     3092
+    ],
+    [
+     "sparse",
+     27738
+    ]
+   ]
+  },
+  "tf-A-cls-s2026": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ],
+    [
+     "test_id",
+     28092
+    ],
+    [
+     "depth12",
+     6000
+    ],
+    [
+     "depth16",
+     8000
+    ],
+    [
+     "depth20",
+     35000
+    ],
+    [
+     "width",
+     3268
+    ],
+    [
+     "shift",
+     3092
+    ],
+    [
+     "sparse",
+     27738
+    ]
+   ]
+  },
+  "tf-A-cls-s7": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ],
+    [
+     "test_id",
+     28092
+    ],
+    [
+     "depth12",
+     6000
+    ],
+    [
+     "depth16",
+     8000
+    ],
+    [
+     "depth20",
+     35000
+    ],
+    [
+     "width",
+     3268
+    ],
+    [
+     "shift",
+     3092
+    ],
+    [
+     "sparse",
+     27738
+    ]
+   ]
+  },
+  "tf-A-cls-s7777": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ],
+    [
+     "test_id",
+     28092
+    ],
+    [
+     "depth12",
+     6000
+    ],
+    [
+     "depth16",
+     8000
+    ],
+    [
+     "depth20",
+     35000
+    ],
+    [
+     "width",
+     3268
+    ],
+    [
+     "shift",
+     3092
+    ],
+    [
+     "sparse",
+     27738
+    ]
+   ]
+  },
+  "tf-C-cls-s2024": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ],
+    [
+     "test_id",
+     28092
+    ],
+    [
+     "depth12",
+     6000
+    ],
+    [
+     "depth16",
+     8000
+    ],
+    [
+     "depth20",
+     35000
+    ],
+    [
+     "width",
+     3268
+    ],
+    [
+     "shift",
+     3092
+    ],
+    [
+     "sparse",
+     27738
+    ]
+   ]
+  },
+  "tf-C-cls-s2025": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ],
+    [
+     "test_id",
+     28092
+    ],
+    [
+     "depth12",
+     6000
+    ],
+    [
+     "depth16",
+     8000
+    ],
+    [
+     "depth20",
+     35000
+    ],
+    [
+     "width",
+     3268
+    ],
+    [
+     "shift",
+     3092
+    ],
+    [
+     "sparse",
+     27738
+    ]
+   ]
+  },
+  "tf-C-cls-s2026": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ],
+    [
+     "test_id",
+     28092
+    ],
+    [
+     "depth12",
+     6000
+    ],
+    [
+     "depth16",
+     8000
+    ],
+    [
+     "depth20",
+     35000
+    ],
+    [
+     "width",
+     3268
+    ],
+    [
+     "shift",
+     3092
+    ],
+    [
+     "sparse",
+     27738
+    ]
+   ]
+  },
+  "tf-C-cls-s7": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ],
+    [
+     "test_id",
+     28092
+    ],
+    [
+     "depth12",
+     6000
+    ],
+    [
+     "depth16",
+     8000
+    ],
+    [
+     "depth20",
+     35000
+    ],
+    [
+     "width",
+     3268
+    ],
+    [
+     "shift",
+     3092
+    ],
+    [
+     "sparse",
+     27738
+    ]
+   ]
+  },
+  "tf-C-cls-s7777": {
+   "steps": 6250,
+   "epochs": 10,
+   "tables": [
+    [
+     "val_id",
+     6182
+    ],
+    [
+     "test_id",
+     28092
+    ],
+    [
+     "depth12",
+     6000
+    ],
+    [
+     "depth16",
+     8000
+    ],
+    [
+     "depth20",
+     35000
+    ],
+    [
+     "width",
+     3268
+    ],
+    [
+     "shift",
+     3092
+    ],
+    [
+     "sparse",
+     27738
+    ]
+   ]
+  }
+ }
+}

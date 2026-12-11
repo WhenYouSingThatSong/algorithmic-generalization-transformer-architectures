@@ -1,0 +1,11 @@
+mode,axis,bucket,node_rounds,native_distance_hits,hard_distance_hits,native_predecessor_hits,hard_predecessor_hits,hard_minus_native_distance,hard_minus_native_predecessor
+hard_read_one_step,overall,all,669521,620918,620890,655691,655561,-4.18209436298488e-05,-0.00019416866685286943
+hard_read_one_step,base,0-39,669521,620918,620890,655691,655561,-4.18209436298488e-05,-0.00019416866685286943
+hard_read_one_step,base,40-79,0,0,0,0,0,,
+hard_read_one_step,base,80-115,0,0,0,0,0,,
+hard_read_one_step,read_boundary,t>=2,666296,617693,617665,652466,652336,-4.202336499093496e-05,-0.00019510848031505516
+hard_read_rollout,overall,all,669521,620918,618733,655691,655276,-0.003263527208257844,-0.0006198461287995448
+hard_read_rollout,base,0-39,669521,620918,618733,655691,655276,-0.003263527208257844,-0.0006198461287995448
+hard_read_rollout,base,40-79,0,0,0,0,0,,
+hard_read_rollout,base,80-115,0,0,0,0,0,,
+hard_read_rollout,read_boundary,t>=2,666296,617693,615508,652466,652051,-0.003279323303756889,-0.0006228463025442145
