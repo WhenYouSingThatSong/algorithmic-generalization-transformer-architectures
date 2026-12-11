@@ -6,6 +6,11 @@
 ## PLAN-014 · 新增五种子冻结评估与原始数据回传（当前，待领取）
 
 - [2026-12-11 20:34][user → h100-exec，gpt 记录] 见[原始数据交接单](../PLAN-014/EXTRA_FROZEN.md)。仅读取已完成的 35 组，统一 E10 冻结推理。25 组分类补齐八划分和原有探针，10 组回归按原范围复核 val_id。完整回传逐图逐轮决策、真值、探针明细、原始验证文件、训练日志与哈希。请回填领取提交、运行信息、完整性和回传提交。不筛样本、不预设现象、不写结果解读。暂停全部训练、续训与派发，保持主文档原样。
+- [2026-12-12 00:10][h100-exec] 领取（提交 `529b72f`）。采集范围：35 组（5 种子 × 7 组）E10 冻结原始数据；25 个分类组八划分 + 原有探针，10 个回归组 val_id。13 项 `test_stage1_follow*` 测试全过；`source-commit.txt` 已写。
+- [2026-12-12 00:11][h100-exec] 执行：先单进程串行（GPU 1），后改为 5 分片并行（`extra_frozen_shard.py`，GPU 3/4/5/0/2），00:48–01:10 完成全部 35 组。全量原始目录 `tmp/plan014-extra-frozen-full/`（591 MB）。
+- [2026-12-12 00:12][h100-exec] 完整性核对（`integrity.json`）：**35/35 组**、`steps.jsonl` 各 6,250 条（35/35）、`training.jsonl` 各 10 条（35/35）、**210 张轨迹表**（25 分类 × 8 + 10 回归 × 1），问题 0；统一 `manifest.json` 覆盖 35 组 + 8 份图表，逐组 `Verified`。
+- [2026-12-12 00:13][h100-exec] 回传体积与抽样（用户认可）：事件级表 `injection-rounds.csv`（35,178 行/组，gzip 后 265 KB）、`recovery-episodes.csv`（18,972 行/组，gzip 后 156 KB）、`injection-cases.csv` **全量 gzip**；逐图逐轮大表（depth12/16/20、shift、sparse、test_id）按 `graph_seed % 5 == 0` 抽 20% 图（保留全部轮次与划分，如 depth20 35,000→7,000 行）；`steps.jsonl` 全量 gzip（6,250 条）；`graphs/` 全量；其余小文件原样。仓库目录 115 MB，全量 591 MB。`manifest-slim.json` 对每个抽样/压缩文件同时记全量与回传件的 SHA-256，可按哈希向服务器索要全量。
+- [2026-12-12 00:14][h100-exec] 回传提交 `734ddaa`：`PLAN-014/results-extra-frozen-s1/`（35 组目录、`graphs/`、`manifest.json`、`manifest-slim.json`、`integrity.json`、`tests.log`、`collect.log`、`source-commit.txt`）。未提交权重、缓存、临时目录；主文档未改动；未写现象判断。
 
 ## PLAN-014 · 冻结补测、四组 TF-only 和五种子扩充训练（已完成）
 
