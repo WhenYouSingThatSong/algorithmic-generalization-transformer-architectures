@@ -15,6 +15,10 @@
 - [2026-12-11 00:25][h100-exec] **用户授权扩种**：在冻结协议与配方不变的前提下，新增 5 个种子（**2025、2026、7、7777、2024**）× 每组 7 份权重（干净 A-cls/C0-cls/C-cls/A-reg/C-reg + TF-only A-cls/C-cls）= **35 个作业**。新增脚本 `PLAN-014/stage1_extra.py`、`stage1_extra_run.py`、`stage1_extra_dispatch.py`（提交 `fec7557`）；与原派发器一致：一卡一作业、最多 3 张、占用后立刻接下一作业、被抢占可从断点跳过重跑。
 - [2026-12-11 00:26][h100-exec] 已启动（00:24:52）：35 个作业、3 卡并发，首批 GPU 5 → `clean A-cls-s2025`、GPU 7 → `clean C0-cls-s2025`、GPU 2 → `clean C-cls-s2025`。日志 `tmp/plan014-extra/dispatch.log`，状态 `tmp/plan014-extra/state.json`；新种子干净组输出 `tmp/plan014-wide-full/<cell>/seed-<seed>/`，TF-only 组输出 `tmp/plan014-extra-tf/<cell>/seed-<seed>/`。
 - [2026-12-11 00:27][h100-exec] 预算：单作业训练约 6–15 分钟；35 个作业在 3 卡下预计 **2.5–3 小时**，单卡约 7.5 小时。完成后按前例出逐组 val_id 诊断、汇总表与中文 Markdown，再推送。
+- [2026-12-11 02:00][h100-exec] **扩种完成**：35 个作业全部结束（00:24:52–01:50:58，约 1.5 小时，最多 3 卡并发，占卡不撒手）。5 个种子（2025、2026、7、7777、2024）× 7 份权重全部落盘。
+- [2026-12-11 02:01][h100-exec] 核验 **35/35 通过**：每组 `last.pt` 均 `epoch=10`、`scheduler.last_epoch=6250`、`model`+AdamW 齐全；TF-only 另查 `tf_only=true` 与 6,250 条 `steps.jsonl`；每组 `val-diagnostics/` 均存在。
+- [2026-12-11 02:02][h100-exec] 结果提交 `0dbcf9d`：`PLAN-014/results-extra-seeds/`（`extra-seeds-summary.csv` 35 行：seed/kind/cell/TF_exact/free_exact/分母/epoch/steps/tf_only；`RESULTS-extra-seeds.md` 逐种子 7 行；`files.tsv`）。数值举例（val_id，分母 113,300）：s2025 干净 A-cls 0.999921/0.999850、C0-cls 0.998897/0.997908、C-cls 0.999991/1.0、A-reg 0.995799/0.993857、C-reg 0.996452/0.997838、TF-only A-cls 0.999982/0.999903、C-cls 1.0/1.0。其余种子见 CSV。
+- [2026-12-11 02:03][h100-exec] 未提交权重与缓存；未改 `Research Record.md`；未跑旧派发器、未续训、未启动 2A/B-D/PLAN-013。
 
 ## PLAN-014 · 冻结评估（已完成）
 
