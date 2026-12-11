@@ -58,7 +58,7 @@ def measurement(key, counts):
     return row
 
 
-def collect_batch(model, examples, device, extra, totals):
+def collect_batch(model, examples, device, extra, totals, *, record=None):
     batch = collate(examples).to(device)
     x = batch.inputs
     valid = array(x.valid & ~x.source)
@@ -76,6 +76,8 @@ def collect_batch(model, examples, device, extra, totals):
         free_state, forced_state = free_out.state, forced_out.state
         free = observation(free_out, target, valid)
         forced = observation(forced_out, target, valid)
+        if record is not None:
+            record(examples, t, extra, free, forced, free_out, forced_out)
         prev_d, prev_r = map(array, previous[:2])
         unchanged = prev_r & free["r"] & (prev_d == free["d"])
         opportunities = previous_correct & unchanged

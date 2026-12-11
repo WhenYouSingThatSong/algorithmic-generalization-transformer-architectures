@@ -1,6 +1,7 @@
 """Frozen follow-up: separate first and recurrent free-running error episodes."""
 
 from collections import Counter, defaultdict
+from functools import partial
 import csv
 from pathlib import Path
 
@@ -164,7 +165,7 @@ def recovery_markdown(out, summaries, rollout):
 
 
 @torch.inference_mode()
-def run_rollout_follow(model, data, device, batch_size, out):
+def run_rollout_follow(model, data, device, batch_size, out, *, record=None):
     """Repeat the original graph order and counters. Only sparse gains extra steps."""
     model.eval()
     out = Path(out)
@@ -177,11 +178,12 @@ def run_rollout_follow(model, data, device, batch_size, out):
         writer = csv.DictWriter(stream, fieldnames=EPISODE_COLUMNS)
         writer.writeheader()
         for split, dataset in data.items():
+            observe = partial(record, split) if record is not None else None
             extra = 50 if split in EXTENDED else 0
             totals, counts = defaultdict(Counter), defaultdict(Counter)
             for i in range(0, len(dataset), batch_size):
                 examples = dataset[i:i+batch_size]
-                history = collect_batch(model, examples, device, extra, totals)
+                history = collect_batch(model, examples, device, extra, totals, record=observe)
                 for ex, trace in zip(examples, zip(*history), strict=True):
                     for event in episodes(split, ex, trace, ex.depth + extra):
                         writer.writerow(event)

@@ -14,7 +14,7 @@ from stage1_frozen import (CASES, PLAN, PROBES, REFERENCE, SPLITS, load_data, lo
                            paired_translation, read_probe, run_hidden, run_injections, write)
 from stage1_frozen_report import read
 from stage1_model import ModelConfig
-from stage1_train import fit
+from stage1_train import eligible_checkpoint, fit, teacher_probability
 
 HIST = PLAN / "results-frozen-s1/evaluation"
 ROOT = PLAN.parent / "tmp/plan014-followup"
@@ -61,8 +61,11 @@ def verify_rollout(rows, cell, seed, baseline):
             result[key] = tuple(int(row[k]) for k in keys)
         return result
 
+    # New model seeds share the same cached graph IDs. For these runs only
+    # compare node counts and window coverage against the archived data.
+    reference_seed = seed if baseline or (cell, seed) in CASES else 42
     expected = index(r for r in read(HIST / "rollout.csv")
-                     if r["cell"] == cell and int(r["seed"]) == seed)
+                     if r["cell"] == cell and int(r["seed"]) == reference_seed)
     actual = index(rows)
     extension = {("sparse", "extra", str(i)) for i in range(1, 51)}
     if set(actual) != set(expected) | extension:
@@ -160,13 +163,13 @@ def require_pass(root):
 
 
 @torch.inference_mode()
-def evaluate_case(model, data, device, out, cell, seed, baseline):
+def evaluate_case(model, data, device, out, cell, seed, baseline, *, record=None):
     from stage1_follow_rollout import run_rollout_follow
     from stage1_follow_inject import run_inject_follow, verify_original
     from stage1_follow_hidden import run_hidden_follow
 
     batch = 32
-    run_rollout_follow(model, data, device, batch, out)
+    run_rollout_follow(model, data, device, batch, out, record=record)
     verify_rollout(read(out / "follow-rollout.csv"), cell, seed, baseline)
     run_inject_follow(model, data, device, batch, out)
     if baseline:
@@ -180,7 +183,7 @@ def evaluate_case(model, data, device, out, cell, seed, baseline):
         target.mkdir(exist_ok=True)
         if split in PROBES:
             run_injections(model, data[split], device, batch, target)
-        if cell == "C-cls":
+        if cell in ("C0-cls", "C-cls"):
             read_probe(model, data[split], device, batch, target)
     if cell == "C-cls":
         run_hidden(model, data["val_id"], data["test_id"], data["depth20"], device, batch, out)
@@ -234,7 +237,7 @@ def jsonl(path):
             yield json.loads(line)
 
 
-def audit_steps(run):
+def audit_steps(run, *, tf_only=True):
     epochs = list(jsonl(run / "training.jsonl"))
     if len(epochs) != 10:
         raise ValueError(f"{run}: missing epochs")
@@ -242,19 +245,24 @@ def audit_steps(run):
     if len(steps) != 6250:
         raise ValueError(f"{run}: missing steps")
     for index, row in enumerate(steps, 1):
+        probability = 1. if tf_only else teacher_probability(index, 1563)
+        count, total = row["teacher_graph_rounds"], row["graph_rounds"]
         if (row["step"] != index or row["epoch"] != (index-1)//625+1 or row["batch"] != (index-1)%625+1
-                or row["teacher_probability"] != 1 or not 0 < row["graph_rounds"] == row["teacher_graph_rounds"]
+                or row["teacher_probability"] != probability or total <= 0 or not 0 <= count <= total
+                or (probability in (0, 1) and count != probability * total)
                 or row["clip_limit"] != 1 or row["clipped"] != (row["preclip_norm"] > 1)
                 or not all(math.isfinite(row[k]) for k in ("loss", "preclip_norm", "lr"))):
-            raise ValueError(f"{run}: bad TF-only update {index}")
+            raise ValueError(f"{run}: bad update {index}")
     for e, epoch in enumerate(epochs, 1):
         part = steps[(e-1)*625:e*625]
-        if (epoch["epoch"] != e or epoch["best_updated"] or epoch["selection_eligible"]
-                or epoch["val_id"]["eligible"] != epoch["val_id_tf"]["eligible"]
+        eligible = eligible_checkpoint(e * 625, 1563, tf_only=tf_only)
+        if (epoch["epoch"] != e or epoch["selection_eligible"] != eligible
+                or (not eligible and epoch["best_updated"])
+                or (tf_only and epoch["val_id"]["eligible"] != epoch["val_id_tf"]["eligible"])
                 or epoch["max_preclip_norm"] != max(r["preclip_norm"] for r in part)
                 or epoch["clipped_steps"] != sum(r["clipped"] for r in part)
                 or not math.isclose(epoch["train_loss"], sum(r["loss"] for r in part) / 625)):
-            raise ValueError(f"{run}: bad TF-only epoch {e}")
+            raise ValueError(f"{run}: bad epoch {e}")
     return epochs
 
 
