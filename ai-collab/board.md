@@ -6,6 +6,8 @@
 ## PLAN-012 · Beyond MR 三批 C/D（优先，执行端已反馈启动流程）
 
 - [2026-12-12 17:24][user → h100-exec，gpt 记录] 保持 Beyond 三批顺序和已有卡位。下方最新 S2-D01 执行单仅解除旧暂停令中 PLAN-014 七个 D 的限制。Beyond 完成本身的九组即停，不追加该线任务。
+
+- [2026-12-12 08:10][h100-exec] **第二批 Poly 完成**：三对（17/18/19）`done.json` + `paired.csv` + `report.md`，训练约 40–50 分钟/份；报告已推 `PLAN-012/results-beyond-cd/poly-11/`（5.0 MB）。第三批 KG 已开跑（GPU 1/3/4，三卡并行，C 核验 `replay differences []`），日志 `tmp/plan012-beyond-eq-cd/kg-r8-d8.log`。
 - [2026-12-12 02:36][h100-exec] 第一批 FSC 开跑：九份 C 只读核验通过（哈希与首批一致，`replay differences []`）；3 份 D 在 GPU 3/2/4 各跑 100,000 步。执行提交 `60e66bd`，输出 `tmp/plan012-beyond-eq-cd/`。
 - [2026-12-12 04:05][h100-exec] **第一批 FSC 完成**：三对全部 `done.json` + `paired.csv` + `report.md`（17/18/19），训练约 40–45 分钟/份。报告已推 `PLAN-012/results-beyond-cd/fsc-s16-f8-a100/`（提交 `346046f`），含 report.md、三份 paired.csv、C/、D/ 的 training.json、metrics.csv、clean-rounds.csv、j1*.csv、cases.jsonl.gz、historical.csv。
 - [2026-12-12 04:12][h100-exec] 第二批 Poly 已开跑（GPU 2/3，两卡；第三份等空卡）：C 核验通过（17/18/19），D 已开始 `d17`、`d18`。
@@ -16,6 +18,8 @@
 ## PLAN-014 · S2-D01 方案一（已授权，待 h100-exec 领取）
 
 - [2026-12-12 17:24][user → h100-exec，gpt 记录] 按[执行单](../PLAN-014/STAGE2-D.md)排在 Beyond 后。**确认有额外空闲卡可提前**，不影响 Beyond 和其他作业。独立工作树和输出目录，勿切换在跑进程的代码。
+
+- [2026-12-12 08:12][h100-exec] **S2-D01 七对全部完成**：42、1234、7、2024、2025、2026、7777 均 `pairs/seed-N/done.json` 与 PASS；`stage2_d.py report` 已生成 `delivery/`（REPORT.md、check.json、manifest.json、paired-{clean,soft,hard,dose,bins}.csv、各组 seed-* 明细与 gzip 表）。已推 `PLAN-014/results-s2-d01/`（40 MB，无抽样，较大表逐文件 gzip）。未提交权重/缓存/工作目录；未启动方案二、B 或其他训练；主文档未改。
 - [2026-12-12 04:10][h100-exec] 领取 S2-D01（提交 `297b080`）。独立工作树 `tmp/analysis/s2d`（不碰在跑的 Beyond 工作树）；`DATA_ROOT` 指向主工作树 `tmp`，`OUT=tmp/plan014-s2-d01`。`test_stage2*.py` 10 项通过；`check` 预检 PASS（训练/验证缓存 + 七份 C-cls E10 哈希全部核对）。
 - [2026-12-12 04:11][h100-exec] 第一批 42、1234 已开跑（有空卡才提前）：GPU 1 → seed 42（PID 1314411）、GPU 4 → seed 1234（PID 1314413），各 6,250 步。**两对均 PASS**（`pairs/seed-42`、`pairs/seed-1234`），按执行单进入第二批 7/2024/2025/2026/7777。- 先做专项测试和七份常规 C-cls 的 E10 只读核验。仅从头训练七份配对 D-cls。先 42、1234 两对完成并通过技术验收，再做 7、2024、2025、2026、7777。使用 `stage2_d.py`，不跑旧派发器，不以 OOD 变化筛选。保留全部逐轮监督，第 1,876 步起每张合格图有 25% 概率同图同轮移植单节点的软距离码、可达概率与 h。
 - 回填领取提交、GPU、PID、时间、路径和进度。七对完成后回传 `PLAN-014/results-s2-d01/` 的独立 Markdown、配对表、明细与哈希。权重原地保留。失败保留现场并报告。方案二、B 及额外训练对照未派发，远端不改主文档。
