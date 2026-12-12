@@ -1,0 +1,9 @@
+split,n,mode,r,subset,count,clean_native,swap_native,swap_cf,changed
+dev,20,cross,10,all,256,18,11,4,120
+dev,20,cross,10,distinct,253,17,11,4,119
+dev,20,cross,13,all,256,13,6,2,121
+dev,20,cross,13,distinct,252,13,6,2,117
+test,20,cross,10,all,256,11,10,8,124
+test,20,cross,10,distinct,251,10,9,7,121
+test,20,cross,13,all,256,5,2,8,117
+test,20,cross,13,distinct,256,5,2,8,117

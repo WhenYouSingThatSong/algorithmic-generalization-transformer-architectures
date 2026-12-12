@@ -1,0 +1,24 @@
+{
+  "task": "kg-r8-d8",
+  "seed": 17,
+  "checkpoint_sha256": {
+    "C": "1340a57933c67100816bce91aab3c1f8570be85c50ee4f5243679eb156e99c71",
+    "D": "d99e6df18818f433798dfe9c1f1d734fb9b845e026ef6ab84ba07795fcb135d5"
+  },
+  "files": {
+    "C/cases.jsonl.gz": "6ce0c0c86ee4e4f074e74c9f593254df6f5eb581f178e943a732481e1a97172b",
+    "C/clean-rounds.csv": "2d233eda5277d47a31f79470abf28a783bd3ea55bbb91327f71ea0c228296819",
+    "C/j1-summary.csv": "997f9732d7fcab6264e85c3e0d0b3770d46eca1385b536711d267acd547b9758",
+    "C/j1.csv": "b6d306acbcd4a0d7c1f04e633df40c6bba8cc31c87a155e02a4af8ccb87e0d71",
+    "C/metrics.csv": "ef5f9ac78f5f191b49914ba5da31eab55fe45fae067d63b49fa2804a67072164",
+    "C/training.json": "6e053403e4d44428b29fcee8c866959c4f5a09feeca16dbeda5f4d5f6c84557a",
+    "D/cases.jsonl.gz": "0712d0e4d50ce0b2787950c6e1232d97b7b57cc94597dec2730dc1854fe68b86",
+    "D/clean-rounds.csv": "b5b387f3521a38b0d8025f3bb607fe10e01dba1044a44b8c0f8c0e511adb46af",
+    "D/j1-summary.csv": "e2aac83ceae79724bafbfdcc62e2d21231a8e4ed6f409231e25a2083a941f1c2",
+    "D/j1.csv": "3f23c11e83e2eb6960c3a49822098a137bbe89b1672ca59961f269dc89b6d6f3",
+    "D/metrics.csv": "702b6a29620dd96ac387fcadda04f6c55b369a1dcc9f65c1b42499cc21ecd89d",
+    "D/training.json": "47e68a5d16e0d1e31b60238d4927e0db4f7e083f815bf275d5cc8156905c6546",
+    "historical.csv": "6fb7660210246de2b99c48833f52dc77760726c84de6e28ea2a5709defb03196",
+    "paired.csv": "82b5dbadf483f3d8ccdbc8e2d18f2bf962ae32d87548c746ee69b90feca44c36"
+  }
+}
