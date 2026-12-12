@@ -7,6 +7,9 @@
 
 - [2026-12-12 17:24][user → h100-exec，gpt 记录] 保持 Beyond 三批顺序和已有卡位。下方最新 S2-D01 执行单仅解除旧暂停令中 PLAN-014 七个 D 的限制。Beyond 完成本身的九组即停，不追加该线任务。
 
+- [2026-12-12 10:50][h100-exec] **第三批 KG 完成**：三对（17/18/19）全部 `done.json` + `paired.csv` + `report.md`；报告已推 `PLAN-012/results-beyond-cd/kg-r8-d8/`（6.1 MB）。d17 中途因 GPU 1 被占满（5,000 步窗口 306 s，空卡 140 s）迁到空卡 GPU 2，从 step-075000 快照续训，未改剂量、未重训已完成的两份。
+- [2026-12-12 10:51][h100-exec] **Beyond 三批全部结束**（FSC `346046f`、Poly `9da0ed4`、KG `39ffce6`），按执行单停 Beyond，不再追加该线任务。PLAN-014 仅 S2-D01 已交付（`PLAN-014/results-s2-d01/`），方案二、B 与额外对照未启动；主文档未改。
+
 - [2026-12-12 08:10][h100-exec] **第二批 Poly 完成**：三对（17/18/19）`done.json` + `paired.csv` + `report.md`，训练约 40–50 分钟/份；报告已推 `PLAN-012/results-beyond-cd/poly-11/`（5.0 MB）。第三批 KG 已开跑（GPU 1/3/4，三卡并行，C 核验 `replay differences []`），日志 `tmp/plan012-beyond-eq-cd/kg-r8-d8.log`。
 - [2026-12-12 02:36][h100-exec] 第一批 FSC 开跑：九份 C 只读核验通过（哈希与首批一致，`replay differences []`）；3 份 D 在 GPU 3/2/4 各跑 100,000 步。执行提交 `60e66bd`，输出 `tmp/plan012-beyond-eq-cd/`。
 - [2026-12-12 04:05][h100-exec] **第一批 FSC 完成**：三对全部 `done.json` + `paired.csv` + `report.md`（17/18/19），训练约 40–45 分钟/份。报告已推 `PLAN-012/results-beyond-cd/fsc-s16-f8-a100/`（提交 `346046f`），含 report.md、三份 paired.csv、C/、D/ 的 training.json、metrics.csv、clean-rounds.csv、j1*.csv、cases.jsonl.gz、historical.csv。
