@@ -1,0 +1,151 @@
+{
+  "split": "train",
+  "attempted": 20000,
+  "sha256": "22b16bdbf40534185feac85dd2e32aa3de2c86ba36fc9635389553abd0b9d07e",
+  "seed": "plan014-s2-d01-structural",
+  "groups": {
+    "active/+1": {
+      "n": 1707,
+      "next_target": 0,
+      "next_spread": 899,
+      "spread": 899,
+      "end": 4,
+      "eligible": 333510,
+      "distance": 3695,
+      "reach": 0,
+      "parents": 3602
+    },
+    "active/+2": {
+      "n": 1642,
+      "next_target": 0,
+      "next_spread": 884,
+      "spread": 884,
+      "end": 7,
+      "eligible": 312122,
+      "distance": 3757,
+      "reach": 0,
+      "parents": 4317
+    },
+    "active/+5": {
+      "n": 1697,
+      "next_target": 0,
+      "next_spread": 1073,
+      "spread": 1073,
+      "end": 23,
+      "eligible": 312132,
+      "distance": 4505,
+      "reach": 0,
+      "parents": 6142
+    },
+    "active/-1": {
+      "n": 1634,
+      "next_target": 0,
+      "next_spread": 1088,
+      "spread": 1088,
+      "end": 11,
+      "eligible": 314135,
+      "distance": 5054,
+      "reach": 0,
+      "parents": 4099
+    },
+    "active/-2": {
+      "n": 1613,
+      "next_target": 0,
+      "next_spread": 1205,
+      "spread": 1205,
+      "end": 16,
+      "eligible": 309481,
+      "distance": 7539,
+      "reach": 0,
+      "parents": 6692
+    },
+    "active/-5": {
+      "n": 1677,
+      "next_target": 0,
+      "next_spread": 1499,
+      "spread": 1499,
+      "end": 31,
+      "eligible": 310280,
+      "distance": 13578,
+      "reach": 0,
+      "parents": 13808
+    },
+    "all": {
+      "n": 20000,
+      "next_target": 0,
+      "next_spread": 12803,
+      "spread": 12803,
+      "end": 2730,
+      "eligible": 2628277,
+      "distance": 61999,
+      "reach": 0,
+      "parents": 65901
+    },
+    "stable/+1": {
+      "n": 1628,
+      "next_target": 0,
+      "next_spread": 787,
+      "spread": 787,
+      "end": 278,
+      "eligible": 118594,
+      "distance": 1997,
+      "reach": 0,
+      "parents": 2318
+    },
+    "stable/+2": {
+      "n": 1656,
+      "next_target": 0,
+      "next_spread": 832,
+      "spread": 832,
+      "end": 340,
+      "eligible": 118186,
+      "distance": 2254,
+      "reach": 0,
+      "parents": 3221
+    },
+    "stable/+5": {
+      "n": 1647,
+      "next_target": 0,
+      "next_spread": 987,
+      "spread": 987,
+      "end": 454,
+      "eligible": 121608,
+      "distance": 3169,
+      "reach": 0,
+      "parents": 4598
+    },
+    "stable/-1": {
+      "n": 1739,
+      "next_target": 0,
+      "next_spread": 954,
+      "spread": 954,
+      "end": 354,
+      "eligible": 129470,
+      "distance": 2856,
+      "reach": 0,
+      "parents": 2911
+    },
+    "stable/-2": {
+      "n": 1664,
+      "next_target": 0,
+      "next_spread": 1113,
+      "spread": 1113,
+      "end": 485,
+      "eligible": 119885,
+      "distance": 4600,
+      "reach": 0,
+      "parents": 4644
+    },
+    "stable/-5": {
+      "n": 1696,
+      "next_target": 0,
+      "next_spread": 1482,
+      "spread": 1482,
+      "end": 727,
+      "eligible": 128874,
+      "distance": 8995,
+      "reach": 0,
+      "parents": 9549
+    }
+  }
+}

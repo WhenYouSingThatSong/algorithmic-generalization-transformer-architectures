@@ -163,7 +163,7 @@ def require_pass(root):
 
 
 @torch.inference_mode()
-def evaluate_case(model, data, device, out, cell, seed, baseline, *, record=None):
+def evaluate_case(model, data, device, out, cell, seed, baseline, *, record=None, include_mean=False):
     from stage1_follow_rollout import run_rollout_follow
     from stage1_follow_inject import run_inject_follow, verify_original
     from stage1_follow_hidden import run_hidden_follow
@@ -186,7 +186,8 @@ def evaluate_case(model, data, device, out, cell, seed, baseline, *, record=None
         if cell in ("C0-cls", "C-cls"):
             read_probe(model, data[split], device, batch, target)
     if cell == "C-cls":
-        run_hidden(model, data["val_id"], data["test_id"], data["depth20"], device, batch, out)
+        run_hidden(model, data["val_id"], data["test_id"], data["depth20"], device, batch, out,
+                   include_mean=include_mean)
     pairs = zip(loader(data["test_id"], batch, None), loader(data["shift"], batch, None), strict=True)
     write_csv(out / "test-shift.csv", paired_translation(model, pairs, device), [])
 
@@ -237,7 +238,7 @@ def jsonl(path):
             yield json.loads(line)
 
 
-def audit_steps(run, *, tf_only=True):
+def audit_steps(run, *, tf_only=True, last_only=False):
     epochs = list(jsonl(run / "training.jsonl"))
     if len(epochs) != 10:
         raise ValueError(f"{run}: missing epochs")
@@ -255,7 +256,7 @@ def audit_steps(run, *, tf_only=True):
             raise ValueError(f"{run}: bad update {index}")
     for e, epoch in enumerate(epochs, 1):
         part = steps[(e-1)*625:e*625]
-        eligible = eligible_checkpoint(e * 625, 1563, tf_only=tf_only)
+        eligible = not last_only and eligible_checkpoint(e * 625, 1563, tf_only=tf_only)
         if (epoch["epoch"] != e or epoch["selection_eligible"] != eligible
                 or (not eligible and epoch["best_updated"])
                 or (tf_only and epoch["val_id"]["eligible"] != epoch["val_id_tf"]["eligible"])

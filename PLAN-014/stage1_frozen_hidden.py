@@ -35,8 +35,11 @@ def intervene(states, batches, sizes, mode, step):
     if mode == "zero":
         return [(d, r, torch.zeros_like(h)) for d, r, h in states]
     packed = torch.cat([state[2][batch.inputs.valid] for state, batch in zip(states, batches)])
-    index = torch.as_tensor(donor_indices(sizes, mode, step), device=packed.device)
-    shuffled = packed.index_select(0, index)
+    if mode == "mean":
+        shuffled = packed.mean(0, keepdim=True).expand_as(packed)
+    else:
+        index = torch.as_tensor(donor_indices(sizes, mode, step), device=packed.device)
+        shuffled = packed.index_select(0, index)
     replacements = []
     offset = 0
     for (d, r, h), batch in zip(states, batches):
@@ -67,7 +70,7 @@ def fit_linear_readout(model, val, device, batch_size):
     return torch.as_tensor(coef, device=device), len(y), int(rank)
 
 
-def score_split(model, data, split, device, batch_size, coef):
+def score_split(model, data, split, device, batch_size, coef, *, modes=MODES):
     # Advance the whole split one round at a time so every exchanged vector has
     # the same time index. Graphs past their own H may donate, but are not scored.
     batches = [b.to(device) for b in DataLoader(data, batch_size=batch_size, collate_fn=collate)]
@@ -76,7 +79,7 @@ def score_split(model, data, split, device, batch_size, coef):
     max_depth = int(depths.max())
     counts = defaultdict(lambda: np.zeros(3, dtype=np.int64))
     stats = defaultdict(lambda: np.zeros(6, dtype=np.float64))
-    for mode in MODES:
+    for mode in modes:
         states = [model.initial_state(b.inputs) for b in batches]
         for t in range(1, max_depth + 1):
             for i, batch in enumerate(batches):
@@ -132,7 +135,7 @@ def score_split(model, data, split, device, batch_size, coef):
 
 
 @torch.inference_mode()
-def run_hidden(model, val, test, deep, device, batch_size, out):
+def run_hidden(model, val, test, deep, device, batch_size, out, *, include_mean=False):
     """Evaluate C-cls on held-out graphs. All valid h slots, including source, are intervened on."""
     if model.config.arm != "C" or not model.uses_codebook:
         raise ValueError("hidden intervention requires C-cls with the codebook")
@@ -145,7 +148,8 @@ def run_hidden(model, val, test, deep, device, batch_size, out):
     coef, calibration_n, rank = fit_linear_readout(model, val, device, batch_size)
     ablations, decoding = [], []
     for data, name in ((test, "test_id"), (deep, "depth20")):
-        rows, probe = score_split(model, data, name, device, batch_size, coef)
+        modes = (*MODES, "mean") if include_mean else MODES
+        rows, probe = score_split(model, data, name, device, batch_size, coef, modes=modes)
         ablations.extend(rows)
         for row in probe:
             row.update(calibration_split="val_id", calibration_graphs=len(val),

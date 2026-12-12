@@ -1,4 +1,4 @@
-"""Fit a clean PLAN-014 model. Training opens only train and val_id."""
+"""Fit PLAN-014 models. Training opens only train and val_id."""
 
 import argparse
 from dataclasses import asdict
@@ -43,7 +43,7 @@ def teacher_probability(step, warmup_steps):
 
 
 def train_update(model, batch, optimizer, scheduler, slack, *, teacher_prob=0., teacher_rng=None,
-                 clip_history=None, diagnostics=None, before_clip=None):
+                 clip_history=None, diagnostics=None, before_clip=None, transfers=None):
     """Optionally replace paired explicit fields per graph/boundary; C's hidden state flows normally."""
     if not 0. <= teacher_prob <= 1. or (0. < teacher_prob < 1. and teacher_rng is None):
         raise ValueError("teacher_prob must be in [0,1]; fractional forcing needs a teacher_rng")
@@ -67,9 +67,18 @@ def train_update(model, batch, optimizer, scheduler, slack, *, teacher_prob=0., 
         return (torch.where(field_mask, truth_field, distance),
                 torch.where(mask, truth_r.to(reach.dtype), reach), hidden)
 
-    trace = model.rollout(batch.inputs, rounds, state_hook=inject_fields if teacher_prob else None)
-    loss = sum(round_loss(out, batch.inputs, batch.target(t))
-               for t, out in enumerate(trace, start=1)) / rounds
+    if transfers is not None and teacher_prob:
+        raise ValueError("Teacher forcing and state transfer must not overlap")
+    trace = model.rollout(batch.inputs, rounds, state_hook=inject_fields if teacher_prob else transfers)
+
+    def losses():
+        for t, out in enumerate(trace, start=1):
+            if transfers is not None:
+                transfers.observe(t, out)
+            # The exact same unmodified round target and masks for C and D.
+            yield round_loss(out, batch.inputs, batch.target(t))
+
+    loss = sum(losses()) / rounds
     loss.backward()
     if before_clip is not None:
         before_clip(model, optimizer)
@@ -79,6 +88,8 @@ def train_update(model, batch, optimizer, scheduler, slack, *, teacher_prob=0., 
         clip_history.append(norm)
         del clip_history[:-100]
     if diagnostics is not None:
+        if transfers is not None:
+            diagnostics.update(transfers.diagnostics())
         diagnostics.update(teacher_probability=teacher_prob, teacher_graph_rounds=teacher_count,
                            graph_rounds=(rounds - 1) * graphs, clip_limit=clip_limit)
     optimizer.step()
@@ -140,7 +151,12 @@ def save_checkpoint(path, contents):
 
 
 def fit(cache, out, config, seed, epochs, batch_size, lr, device, *, teacher_forcing_steps=0,
-        resume_warmup=None, adaptive_clip=False, tf_only=False):
+        resume_warmup=None, adaptive_clip=False, tf_only=False, policy=None):
+    if policy is not None and (config.arm != "C" or config.distance_head_type != "classification"
+                               or config.classification_channel != "codebook" or config.feedback_grad != "detach"
+                               or tf_only or resume_warmup is not None or policy.seed != seed
+                               or teacher_forcing_steps >= policy.settings["first_step"]):
+        raise ValueError("S2-D01 requires paired C-cls, no resume and completed forcing")
     if tf_only and (resume_warmup is not None or teacher_forcing_steps):
         raise ValueError("constant TF cannot use a scheduled warmup or resume one")
     if epochs <= 0 or batch_size <= 0 or not math.isfinite(lr) or lr <= 0 or teacher_forcing_steps < 0:
@@ -182,6 +198,8 @@ def fit(cache, out, config, seed, epochs, batch_size, lr, device, *, teacher_for
                     validation_graphs=len(val_id), split_payload_sha256={
                         "train": train.meta["payload_sha256"], "val_id": val_id.meta["payload_sha256"]},
                     selection=["val_id.distance_accuracy", "-val_id.distance_loss"])
+    if policy is not None:
+        settings.update(intervention=policy.settings, selection=["last.pt"])
     if tf_only:
         settings.update(tf_only=True, teacher_forcing="constant 1, explicit d/r only",
                         teacher_forcing_steps=epochs * len(train_loader), selection=["last.pt"])
@@ -236,7 +254,8 @@ def fit(cache, out, config, seed, epochs, batch_size, lr, device, *, teacher_for
                 update_lr = optimizer.param_groups[0]["lr"]
                 loss, norm = train_update(model, batch.to(device), optimizer, scheduler, slack,
                                           teacher_prob=prob, teacher_rng=teacher_rng, clip_history=clip_history,
-                                          diagnostics=diagnostics)
+                                          diagnostics=diagnostics, transfers=(
+                                              policy.prepare(batch, global_step, slack) if policy else None))
                 steps.write(json.dumps(dict(step=global_step, epoch=epoch, batch=batch_number,
                                             slack=slack, lr=update_lr, loss=loss, preclip_norm=norm,
                                             clipped=norm > diagnostics["clip_limit"], **diagnostics),
@@ -262,7 +281,7 @@ def fit(cache, out, config, seed, epochs, batch_size, lr, device, *, teacher_for
             score = ranking(metrics)
             if not all(map(math.isfinite, score)):
                 raise ValueError("nonfinite validation score")
-            eligible = eligible_checkpoint(global_step, teacher_forcing_steps, tf_only=tf_only)
+            eligible = policy is None and eligible_checkpoint(global_step, teacher_forcing_steps, tf_only=tf_only)
             record = dict(epoch=epoch, train_loss=loss_sum / len(train_loader),
                           clipped_steps=clipped_steps, measured_steps=measured_steps,
                           clip_fraction=clipped_steps / measured_steps if measured_steps else None,
