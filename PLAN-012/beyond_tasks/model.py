@@ -63,7 +63,10 @@ class BeyondLoop(nn.Module):
         if self.mode == "dr":
             self.readout.weight = self.embedding.weight
 
-    def forward(self, tokens, lengths, rounds=None, *, intervention=None, return_states=False):
+    def forward(self, tokens, lengths, rounds=None, *, intervention=None, return_states=False,
+                return_eq=False):
+        if return_eq and (return_states or self.mode != "mr"):
+            raise ValueError("Use return_eq alone for MR.")
         if rounds is not None and rounds < 1:
             raise ValueError("rounds must be positive")
         if intervention is not None and self.mode != "mr":
@@ -99,8 +102,13 @@ class BeyondLoop(nn.Module):
             state = update
             if return_states:
                 snapshots.append(state)  # natural write, before the optional exchange
-            if intervention is not None and t + 1 == intervention.after_round:
+            if return_eq:
+                snapshots.append(state[rows, lengths])
+            if isinstance(intervention, dict):
+                if t + 1 in intervention:
+                    state = intervention[t + 1].apply(state, active_rounds, self.readout)
+            elif intervention is not None and t + 1 == intervention.after_round:
                 state = intervention.apply(state, active_rounds, self.readout)
         answer = state[rows, lengths] if self.mode == "mr" else self.final_norm(state[:, -1])
         logits = self.readout(answer)
-        return (logits, torch.stack(snapshots)) if return_states else logits
+        return (logits, torch.stack(snapshots)) if return_states or return_eq else logits

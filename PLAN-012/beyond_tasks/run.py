@@ -18,6 +18,7 @@ from beyond_tasks.model import BeyondLoop, ModelConfig
 from beyond_tasks.tasks import World
 from beyond_tasks.intervention import MRExchange, candidate_pairs
 from beyond_tasks.probe import probe
+from beyond_tasks.eq_edit import TASKS, check_world, donor_states, log_edit, plan, writes
 from author_c.training import ExchangeLog, recorded_run
 
 
@@ -104,9 +105,14 @@ def milestone_validation(model, world, device):
 def train_loop(args, run=None):
     dirty = args.training == "self_correction"
     author_mr = args.task_source == "authors"
+    eq_edit = dirty and args.swap_mode == "eq_edit"
     if author_mr and args.mode != "mr":
         raise ValueError("The author-task entry uses MR.")
-    if author_mr and dirty and (args.require_decoded or args.swap_mode != "semantic_swap"
+    if eq_edit and (not author_mr or args.task not in TASKS or args.site != "eq"
+                    or args.require_decoded or args.after_round is not None or args.position is not None
+                    or args.timing != "random" or args.prefix_step != 1 or args.max_length < 4):
+        raise ValueError("Use authors MR, EQ and per-example random boundaries on a supported task.")
+    if author_mr and dirty and not eq_edit and (args.require_decoded or args.swap_mode != "semantic_swap"
                                 or args.site != "prefix_pos" or args.position not in (None, args.prefix_step)):
         raise ValueError("Author D swaps the oracle-mismatched prefix position without a native-readout filter.")
     if dirty and (args.mode != "mr" or args.batch_size < 2):
@@ -134,6 +140,8 @@ def train_loop(args, run=None):
     dose = ExchangeLog(previous)
     pair_counts = Counter(previous.get("candidate_pairs", {}))
     world = World(**saved["world"]) if saved else make_world(args.task, args.world_seed, args.task_source)
+    if eq_edit:
+        check_world(world)
     cfg = ModelConfig(args.mode, args.width, args.heads, args.layers)
     model = BeyondLoop(world.symbols, cfg).to(args.device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
@@ -165,7 +173,12 @@ def train_loop(args, run=None):
             rounds = int(torch.poisson(torch.tensor(4.0), generator=schedule).clamp(2, 8))
         optimizer.zero_grad(set_to_none=True)
         event = None
-        if dirty:
+        if eq_edit:
+            edit = plan(world, batch, noise, args.swap_probability)
+            if edit is not None:
+                values, _ = donor_states(model, edit, args.device)
+                event = writes(edit, values)
+        elif dirty:
             last = int(lengths.max()) - 1
             boundary = args.after_round
             if boundary is None:
@@ -180,7 +193,9 @@ def train_loop(args, run=None):
                                noise, mode=args.swap_mode, require_decoded=args.require_decoded,
                                noise_scale=args.noise_scale, position=args.position, observe_readout=author_mr)
         logits = model(batch.tokens.to(args.device), lengths.to(args.device), rounds, intervention=event)
-        if event is not None:
+        if eq_edit:
+            log_edit(dose, step, model, batch, edit, event, args.task)
+        elif event is not None:
             dose.add(step, boundary, event.counts)
         loss = F.cross_entropy(logits, batch.answers.to(args.device))
         if not torch.isfinite(loss):
@@ -278,7 +293,7 @@ def main():
     fit.add_argument("--position", type=int, help="Prefix token index, independently of the reference step.")
     fit.add_argument("--after-round", type=positive)
     fit.add_argument("--timing", choices=("random", "mid", "late"), default="random")
-    fit.add_argument("--swap-mode", choices=("semantic_swap", "same_state_swap", "gaussian_noise"), default="semantic_swap")
+    fit.add_argument("--swap-mode", choices=("semantic_swap", "same_state_swap", "gaussian_noise", "eq_edit"), default="semantic_swap")
     fit.add_argument("--noise-scale", type=float, default=1.)
     fit.add_argument("--require-decoded", action=argparse.BooleanOptionalAction, default=None,
                      help="Require both native readouts to match their reference prefix. Disable for oracle-only pairing.")
