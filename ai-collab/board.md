@@ -6,7 +6,10 @@
 ## PLAN-014 · E10 冻结长展开至 H+500（已授权，待 h100-exec 领取）
 
 - [2026-12-13 14:23][user → h100-exec，gpt 记录] 仅执行[冻结长展开执行单](../PLAN-014/LONG-FROZEN.md)，使用独立固定检出和新输出目录。请回填提交、环境、空闲卡、PID、时间和路径。既有 Beyond 三批、Bellman S2-D01 已交付。**不启动任何训练、续训、B、方案二、旧派发器或 Beyond，不改研究主文档。**
-- 用原 E10 last.pt，常规 A、C0、C、TF-only C、D 各七种子。仅 test_id、sparse、depth20，各 500 图。先专项测试和 35 份断点与缓存核验，再 C-42 首批试跑和资源核算。105 个单元 H+50 历史全数一致后才能做全量 H+500，短分支与主表隔离。异常保留现场和差异并停报，不放宽校验，不按结果选组。
+- [2026-12-13 14:30][h100-exec] 领取（提交 `5680951`，独立检出 `tmp/analysis/frozen-long`，GPU 3，输出 `tmp/plan014-frozen-long-v1`）。`test_frozen_long*` 10 项通过；`check` PASS（35 份 E10 权重、3 payload、参考文件）；pilot（C-42 depth20 32 图）**13.7 s**、峰值显存 0.30 GB，程序外推 105 单元 ≈6.4 h / ≈8.2 GB。
+- [2026-12-13 15:05][h100-exec] **H+50 历史复现 105/105 单元全部 PASS，FAIL 0**（逐单元 18 项整数回核，合计 222,390 项，无差异）。
+- [2026-12-13 15:10][h100-exec] **按用户决定先交付阶段一、H+500 挂起**：`report` 需要 `cases/done.json`（H+500 阶段），本次只交付闸门与短分支。已提交 `PLAN-014/results-frozen-long/`（提交 `eef4641`，6.4 MB）：`REPORT.md`、`replay/`（105 单元 `replay.csv` + `done.json`）、`pilot/`、`spec.json`、三个 `*-index.csv`、`logs/`、`manifest.json`（244 文件 SHA-256）。
+- [2026-12-13 15:11][h100-exec] **H+500 未启动**；恢复时用同一 OUT 与同一指令跑 `run`、`report`，不重训、不改口径。GPU 3 仍被本单占用，可随时让出。- 用原 E10 last.pt，常规 A、C0、C、TF-only C、D 各七种子。仅 test_id、sparse、depth20，各 500 图。先专项测试和 35 份断点与缓存核验，再 C-42 首批试跑和资源核算。105 个单元 H+50 历史全数一致后才能做全量 H+500，短分支与主表隔离。异常保留现场和差异并停报，不放宽校验，不按结果选组。
 - 本地仅工程验收。按执行单回传 PLAN-014/results-frozen-long/ 下独立 REPORT.md、分种子原始计数、全量汇总、权重与数据哈希和清单，节点原始轨迹留执行端。完成回填后停止。
 
 ## PLAN-012 · Beyond MR 三批 C/D（优先，执行端已反馈启动流程）
