@@ -12,7 +12,7 @@ import numpy as np
 from frozen_long import (ARMS, D01, EXTRA, SEEDS, SPLITS, graphs, inventory, read, rows,
                          verify, write, write_csv)
 from frozen_long_metrics import paired
-from frozen_long_trace import CUTS, check
+from frozen_long_trace import ANCHORS, CUTS, check
 
 
 def merge(paths, out, name):
@@ -43,7 +43,7 @@ def table(header, values):
 
 
 def markdown(points, histories, pairs, branch, info, repeat):
-    lines = ["# PLAN-014 · E10 冻结长展开回读",
+    lines = ["# PLAN-014 · E10 冻结回读至 H+100",
              "七个训练种子，三套各 500 张固定图。A 用离散显式字段，C0 用软字段，二者均无跨轮 h。"
              "C 与 D 同架构，D 在训练期间接受单点同图同轮软字段与 h 联合替换，保留全部逐轮监督。"
              "TF-C 指训练时全程显式字段喂真值的 C。FR 和 TF 是评估方式，TF 下 h 仍跟随本分支滚动。"
@@ -63,15 +63,24 @@ def markdown(points, histories, pairs, branch, info, repeat):
         lines.append(table(["模型","推理","每轮分母",*("+"+str(k) if k else "H" for k in CUTS)],
             [[arm,mode,subset[0]["nodes"],*(f"{median(100*int(r['distance'])/int(r['nodes']) for r in subset if r['case']==arm and r['mode']==mode and int(r['offset'])==k):.3f}"
               for k in CUTS)] for arm in ARMS for mode in ("FR","TF")]))
-        lines.append("### 同种子自由运行 H+500 分解")
-        lines.append("后三列按 H+500 联合错误来源互斥拆分。前两类的 H 状态分别为对、错，第三类为 H 错且此后短暂答对过。")
+        lines.append("### 自由运行，从 H+50 到 H+100")
+        lines.append("两列差值都在同一种子内计算。各模型列为节点距离准确率（%），差值为 D 减 C 的百分点。")
+        data = []
+        for seed in SEEDS:
+            acc = {(r["case"], int(r["offset"])): 100*int(r["distance"])/int(r["nodes"])
+                   for r in subset if r["mode"]=="FR" and r["seed"]==seed}
+            data.append([seed, *(f"{acc[a,k]:.3f}" for a in ("C","D") for k in (50,100)),
+                         *(f"{acc['D',k]-acc['C',k]:+.3f}" for k in (50,100))])
+        lines.append(table(["种子","C+50","C+100","D+50","D+100","差+50","差+100"],data))
+        lines.append("### 同种子自由运行 H+100 分解")
+        lines.append("后三列按 H+100 联合错误来源互斥拆分。前两类的 H 状态分别为对、错，第三类为 H 错且此后短暂答对过。")
         data = []
         for r in histories:
             if r["split"]==split and r["mode"]=="FR":
                 data.append([r["seed"],r["case"],r["H_ok"],r["held"],r["H_bad"],r["end_new"],
                              r["end_never_fixed"],r["end_relapsed"]])
         lines.append(table(["种子","模型","H 对","此后全对","H 错","H 对末错","一直错","修回复发末错"],data))
-        lines.append("### 同位置比较，末轮为 H+500")
+        lines.append("### 同位置比较，末轮为 H+100")
         data = []
         for r in pairs:
             if r["split"] != split or r["group"] not in ("all","both_ok","both_bad") or r["offset"] != EXTRA:
@@ -82,13 +91,13 @@ def markdown(points, histories, pairs, branch, info, repeat):
                             "D 全程对","参照曾对","D 曾对"],data))
         lines.extend(["### 干预分支",
                       "固定前 100 图，同一模型同图同轮与自然分支比较。每个数值为分种子计数的中位数。"
-                      "站点资格与实际写入分别记录。记录不足的组不补零。呈现 H+200 分支后第 20 轮的全部非源节点，"
+                      "站点资格与实际写入分别记录。记录不足的组不补零。呈现 H+50 分支后第 20 轮的全部非源节点，"
                       "含未编辑节点。下游、受损点、推进期、其他时点及逐种子分母见 branches.csv.gz。"])
         data = []
         for arm in ("C","D"):
             groups = defaultdict(list)
             for r in branch:
-                if (r["case"],r["split"],r["anchor"],r["zone"],r["window"]) == (arm,split,"200","all","20"):
+                if (r["case"],r["split"],r["anchor"],r["zone"],r["window"]) == (arm,split,str(ANCHORS[-1]),"all","20"):
                     groups[r["mode"],r["delta"]].append(r)
             for (name,d),group in groups.items():
                 data.append([arm,name,d,len(group),*(median(int(r[k]) for r in group)
@@ -126,7 +135,7 @@ def deliver(root, spec_id):
     spec = read(root/"spec.json")
     args = SimpleNamespace(data=Path(spec["data"]))
     inputs = {split:graphs(args,split) for split in SPLITS}
-    for name in ("spec.json","pilot/done.json","replay/done.json","cases/done.json"):
+    for name in ("spec.json","pilot/done.json","prior-replay.json","cases/done.json"):
         shutil.copyfile(root/name,out/name.replace("/","-"))
     for split in SPLITS:
         shutil.copyfile(root/f"{split}-index.csv",out/f"{split}-index.csv")

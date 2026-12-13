@@ -15,7 +15,7 @@ import torch
 from stage1_codebook_eval import write_csv
 from stage1_data import CachedGraphs
 from stage1_frozen import PLAN, REFERENCE, load_model
-from frozen_long_trace import check, count_replay, trace
+from frozen_long_trace import EXTRA, check, count_replay, trace
 from frozen_long_metrics import aggregate
 from frozen_long_probes import numerical, short_probes, sparse_hidden, zero_base
 
@@ -23,7 +23,9 @@ SEEDS = (42, 1234, 7, 2024, 2025, 2026, 7777)
 ARMS = ("C", "D", "A", "C0", "TF-C")
 SPLITS = ("test_id", "sparse", "depth20")
 D01 = PLAN / "results-s2-d01"
-EXTRA = 500
+# Prior run 5680951. Pin the original execution-side bytes, including CSV line endings.
+PRIOR_SPEC = "f240014aa6de813f896f8dbb191befd6669f74743fdece844fb8bdcb482bcd96"
+PRIOR_GATE = "3b53e12580ae6c2516298dc8fa6b00160b6c6aaec04dab00821ca18455bb1b1e"
 
 
 def read(path):
@@ -199,8 +201,9 @@ def specification(args):
             pins[f"{arm}-{seed}"] = dict(weight=weight,history=sha(ref))
     check(len({item["weight"] for item in pins.values()}) == 35, "duplicate checkpoint")
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=PLAN, text=True).strip()
-    return dict(protocol="plan014-frozen-long-v1",commit=commit,code=code,pins=pins,cache=sha(REFERENCE),
+    return dict(protocol="plan014-frozen-h100-v1",commit=commit,code=code,pins=pins,cache=sha(REFERENCE),
                 payloads={s:read(REFERENCE)["splits"][s]["payload_sha256"] for s in SPLITS},
+                prior_spec=PRIOR_SPEC, prior_replay=PRIOR_GATE,
                 data=str(args.data.resolve()),d_root=str(args.d_root.resolve()),
                 torch=str(torch.__version__),cuda=torch.version.cuda,device=torch.cuda.get_device_name(0),
                 precision=torch.get_float32_matmul_precision(),dtype=str(torch.get_default_dtype()),
@@ -226,9 +229,30 @@ def verify_gate(root, spec_id):
                       (seed,arm,split,spec_id) and case["historical_checks"] > 0, key)
 
 
+def verify_prior(root, current):
+    """Never edit or relabel a previous receipt. New trajectories recheck all H+50 counters."""
+    prior = root/"plan014-frozen-long-v1"
+    check(sha(prior/"spec.json")==PRIOR_SPEC and sha(prior/"replay/done.json")==PRIOR_GATE,
+          "different H+50 receipt")
+    old = read(prior/"spec.json")
+    for key in ("pins", "payloads", "cache", "torch", "cuda", "precision", "dtype",
+                "matmul_tf32", "batch", "seed_order", "splits", "arms", "device"):
+        check(current[key]==old[key], f"H+50 reference differs: {key}")
+    for name, digest in old["code"].items():
+        if not name.startswith("frozen_long"):
+            check(current["code"].get(name)==digest, f"changed dependency: {name}")
+    verify_gate(prior/"replay",PRIOR_SPEC)
+    checks = sum(read(p)["historical_checks"] for p in (prior/"replay").glob("*/done.json"))
+    check(checks==222390, f"incomplete historical checks: {checks}")
+    return prior
+
+
 def prepare(args, spec):
+    prior = verify_prior(args.data,spec)
     path = args.out
+    check(not path.resolve().is_relative_to(prior.resolve()), "do not write into original run")
     path.mkdir(parents=True,exist_ok=False)
+    shutil.copyfile(prior/"replay/done.json",path/"prior-replay.json")
     for seed in SEEDS:
         for arm in ARMS:
             get_model(args,arm,seed,"cpu")
@@ -241,7 +265,7 @@ def prepare(args, spec):
         write_csv(path/(split+"-index.csv"), [dict(graph=e.seed,H=e.depth,b=e.base,n=len(e.neighbors),
                     source=e.source) for e in data],[])
     write(path/"spec.json",spec)
-    print("PASS: 35 E10 checkpoint identities, 3 payloads and reference files")
+    print("PASS: 35 E10 checkpoints, 3 payloads, 105 archived H+50 cases, 222390 counts")
 
 
 def pilot(args, spec_id):
@@ -255,16 +279,14 @@ def pilot(args, spec_id):
     result.update(peak_gpu=torch.cuda.max_memory_allocated(),seconds_at_pilot_rate=result["duration"]*16*105,
                   bytes_at_pilot_rate=result["bytes"]*16*105, free_bytes=shutil.disk_usage(path).free)
     write(path/"done.json",dict(spec=spec_id,files=inventory(path),**result))
-    print("Pilot only, no historical gate yet",result,flush=True)
+    print("H+100 pilot only, prior H+50 gate verified",result,flush=True)
 
 
-def execute(args, spec_id, gate):
+def execute(args, spec_id):
     pilot_info = verify(args.out/"pilot",spec_id)
     check(shutil.disk_usage(args.out).free >= 2*pilot_info["bytes_at_pilot_rate"],
           "insufficient space for conservative estimate, stop and report")
-    if not gate:
-        verify_gate(args.out/"replay",spec_id)
-    root = args.out/("replay" if gate else "cases")
+    root = args.out/"cases"
     root.mkdir(exist_ok=True)
     for seed in SEEDS:
         for arm in ARMS:
@@ -279,14 +301,7 @@ def execute(args, spec_id, gate):
                 path.mkdir()
                 examples = graphs(args,split)
                 expected = historical(arm,seed,split)
-                if gate:
-                    _,counts,_,_ = collect(model,examples,"cuda",50,extended=False)
-                    write_csv(path/"replay.csv",[dict(axis=a,index=t,bucket=b,**c)
-                              for (a,t,b),c in counts.items()],[])
-                    result = dict(seed=seed,arm=arm,split=split,historical_checks=compare(counts,expected,path))
-                    print("Historical PASS",key,result["historical_checks"],flush=True)
-                else:
-                    result = calculate(path,model,examples,split,arm,seed,"cuda",EXTRA,reference=expected)
+                result = calculate(path,model,examples,split,arm,seed,"cuda",EXTRA,reference=expected)
                 write(path/"done.json",dict(spec=spec_id,files=inventory(path),**result))
     if not (root/"done.json").exists():
         write(root/"done.json",dict(spec=spec_id,files=inventory(root),cases=105))
@@ -296,7 +311,7 @@ def execute(args, spec_id, gate):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("check","pilot","replay","run","report"))
+    parser.add_argument("action", choices=("check","pilot","run","report"))
     parser.add_argument("--data", type=Path, default=PLAN.parent/"tmp")
     parser.add_argument("--d-root", type=Path, default=PLAN.parent/"tmp/plan014-s2-d01")
     parser.add_argument("--out", type=Path, required=True)
@@ -309,16 +324,17 @@ def main():
         prepare(args,spec)
         return
     check(read(args.out/"spec.json")==spec,"code, device, cache or checkpoint identity changed")
+    verify_prior(args.data,spec)
+    check(sha(args.out/"prior-replay.json")==PRIOR_GATE, "copied receipt changed")
     spec_id = sha(args.out/"spec.json")
     if args.action == "pilot":
         pilot(args,spec_id)
-    elif args.action in ("replay","run"):
-        execute(args,spec_id,args.action=="replay")
+    elif args.action == "run":
+        execute(args,spec_id)
     else:
         from frozen_long_report import deliver
         verify(args.out/"pilot",spec_id)
-        for child in ("replay","cases"):
-            verify_gate(args.out/child,spec_id)
+        verify_gate(args.out/"cases",spec_id)
         deliver(args.out, spec_id)
 
 

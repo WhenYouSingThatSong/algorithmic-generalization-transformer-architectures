@@ -10,7 +10,7 @@ import torch
 from frozen_long import calculate, collect, compare, inventory, verify, write
 from frozen_long_metrics import (episodes, histories, local, paired, period, read_graph, structure)
 from frozen_long_probes import sites, steady_site
-from frozen_long_trace import trace
+from frozen_long_trace import ANCHORS, CUTS, EXTRA, WINDOWS, trace
 from stage1_data import make_example
 from stage1_frozen_rollout import collect_batch
 from stage1_model import LoopModel, ModelConfig
@@ -134,13 +134,24 @@ class TestFrozenLong(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"nonfinite"):
             trace(model,self.examples,"cpu",1,"FR")
 
+    def test_short_horizon(self):
+        self.assertEqual(EXTRA,100)
+        self.assertEqual(max(CUTS),EXTRA)
+        self.assertLessEqual(max(ANCHORS)+20,EXTRA)
+        self.assertEqual([t for a,b in WINDOWS for t in range(a,b+1)],list(range(1,EXTRA+1)))
+
     def test_full_path_including_interventions(self):
         from frozen_long import rows
         with TemporaryDirectory() as tmp:
             folder = Path(tmp)
             count = len(self.examples)
-            calculate(folder,tiny("C"),self.examples,"sparse","C",42,"cpu",500,probe_count=count,verbose=False)
-            self.assertEqual(len(rows(folder/"rounds.csv")),1002)
+            calculate(folder,tiny("C"),self.examples,"sparse","C",42,"cpu",EXTRA,probe_count=count,verbose=False)
+            self.assertEqual(len(rows(folder/"rounds.csv")),2*(EXTRA+1))
+            self.assertEqual({r["anchor"] for r in rows(folder/"branches.csv")},
+                             {"moving","0","50"})
+            with np.load(folder/"FR.npz",allow_pickle=False) as db:
+                for ex in self.examples:
+                    self.assertEqual(len(db[str(ex.seed)]),ex.depth+100)
             self.assertEqual(len(rows(folder/"state_period.csv")),count*2)
             for row in rows(folder/"branches.csv"):
                 self.assertEqual(int(row["hits"])-int(row["clean"]),int(row["rescued"])-int(row["harmed"]))

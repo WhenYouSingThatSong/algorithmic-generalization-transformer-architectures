@@ -6,7 +6,7 @@ import numpy as np
 import torch
 
 from frozen_long_metrics import read_graph
-from frozen_long_trace import CUTS, check, decisions, finite, trace, truth_states
+from frozen_long_trace import ANCHORS, CUTS, check, decisions, finite, trace, truth_states
 from stage1_data import collate
 from stage1_eval import array
 from stage1_frozen_hidden import intervene
@@ -154,7 +154,7 @@ def short_probes(model, examples, device, clean_db, split, folder, *, count=100)
                                     matched=int(active[i] is not None and active[i][3] >= 0),
                                     bilateral=int(steady[i] is not None)))
         steps = [p[0] if p else 1 for p in active]
-        needed = set(steps) | {t-1 for t in steps} | {h+k for h in hh for k in (0, 50, 200)}
+        needed = set(steps) | {t-1 for t in steps} | {h+k for h in hh for k in ANCHORS}
         fr = tf = model.initial_state(x)
         saved, forced = {0:fr}, {}
         checks = []
@@ -167,7 +167,7 @@ def short_probes(model, examples, device, clean_db, split, folder, *, count=100)
                 saved[t], forced[t] = fr, b.state
         check(bool(torch.stack(checks).all()), "nonfinite anchor")
         baseline = [read_graph(e, clean_db[str(e.seed)])[3] for e in group[:take]]
-        for anchor in ("moving", 0, 50, 200):
+        for anchor in ("moving", *ANCHORS):
             ts = steps if anchor == "moving" else [h+anchor for h in hh]
             start = select(saved, ts)
             clone = tuple(a.clone() for a in start)

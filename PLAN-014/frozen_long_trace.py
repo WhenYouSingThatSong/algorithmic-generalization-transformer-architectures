@@ -10,8 +10,10 @@ from stage1_data import collate
 from stage1_eval import array, with_fields
 from stage1_model import _gather_nodes
 
-CUTS = (0, 1, 2, 5, 10, 20, 50, 100, 200, 300, 500)
-WINDOWS = ((1, 5), (6, 20), (21, 50), (51, 100), (101, 200), (201, 500))
+EXTRA = 100
+CUTS = (0, 1, 2, 5, 10, 20, 50, 75, EXTRA)
+ANCHORS = (0, 50)
+WINDOWS = ((1, 5), (6, 20), (21, 50), (51, EXTRA))
 
 
 def check(ok, message):
