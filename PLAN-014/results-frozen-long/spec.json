@@ -1,0 +1,222 @@
+{
+  "protocol": "plan014-frozen-long-v1",
+  "commit": "5680951596b08353cc200c6fe44a2dd78058284b",
+  "code": {
+    "frozen_long.py": "b2870d86415d5bfa27d3cd7f36275ea4ca446ef1a0f7349f99630d6cac3d9662",
+    "frozen_long_metrics.py": "6ed91c73c880b05ed463ee6cd51a9454b341c8d7a9f7e762ea413a3e07b16d06",
+    "frozen_long_probes.py": "1aa1b4e23982ef0d102f449353cca8628ab2ec29053ffe9662469deaad454056",
+    "frozen_long_report.py": "d84f30e75f6ee8d17d74c712ec67b3c44220dde5789f0c8b74f54b08b910bf14",
+    "frozen_long_trace.py": "03953172c001c9ce78e9a2304d6ec8a3e4eec45628bff6c42116b764b5a33ffd",
+    "graph_data.py": "1805839a3b13d96ce4b8613de22536c22cad0f7d7aef3748da9899a7f623b369",
+    "simulator.py": "12919898f8d23cdfcc835f9692d44c4e2d93562eebb18134b713b9e0eedeb0c9",
+    "stage1_codebook_eval.py": "37d63bec10832d08d86abe044722644739df98ea8c667c14e7e55c3e4e25211e",
+    "stage1_codebook_smoke.py": "ed8683c6c610d21e6f59ce2c0975faaddb8270192719c228cd4820981b2c39d6",
+    "stage1_data.py": "50735915d78c3ae99aa36cb43a7730cacc3ab2a546230cb7bf40c9f4dfa380e6",
+    "stage1_dispatch.py": "aea9edfd6945c9ab2959e892e8c11e535d344e7e7bcec37acbba0a78f9494557",
+    "stage1_eval.py": "cc39678702f7a4b75fa9365ee00d12c4b58634a82e528617fc2982802850ef54",
+    "stage1_extra.py": "1b9af7877f639eb14ffb83968fb7e5d01a9076f1d2b87f38d969d9fb1d9766d4",
+    "stage1_extra_dispatch.py": "496d79928bd24379f68b3492ff763e7631ba19e15ac425eeeef89a96b93d1a63",
+    "stage1_extra_frozen.py": "5b1e95f226ca73ecd3f13cdb7c75d5b8f3e3ea663afae1fe333cf6de9fc12f49",
+    "stage1_extra_run.py": "bfdcf04f9ca28e0c3323c22bc1209787c77512610ec0d574e2f15d6d6761cd4c",
+    "stage1_follow_hidden.py": "66c8661eb66c9dab7b809be39ed3581f282244bef4cfa6d2ae5d923ffc7df272",
+    "stage1_follow_inject.py": "e56e9115a0944008a47c934a4244ed9df6470338d8dcb2c1de55691fbe0fd546",
+    "stage1_follow_report.py": "b1751204b508a500bf96d3e9e6ee8394f40cd2d965dadb89dc5f2760284deef9",
+    "stage1_follow_rollout.py": "8f7c43f3c1cd07a316fbd4e3eddc2be5f8b1fd5d17f2c9ec76722f03bb95f9c5",
+    "stage1_followup.py": "133192ea51e53495f194a0eb3fba75999950ab290bf906f533dc215919c5eb3c",
+    "stage1_frozen.py": "4851af764bb7a7b49bd7122f1244e04db0fc8d51c740e2a18b8ec64e65b2df79",
+    "stage1_frozen_audit.py": "4a18ded2ea15301f5ceacc1e72133f8ccbd6c29f272e256756cdcd28e8b4572d",
+    "stage1_frozen_hidden.py": "c28193aab810eb218584cbad253405c46cbc1af0485c0135e57f1e8678d952f5",
+    "stage1_frozen_inject.py": "5c4faaba2113fde48b1de97e8332c54ec72f09bc8148a6c31e19fa0aceea7ef9",
+    "stage1_frozen_report.py": "8d154f3b6caa629c71c509a3396af6b8f730c58bac39a59ddfb777a0ab732886",
+    "stage1_frozen_rollout.py": "a4af98d487460146d2c9b6e2431fe8373ca20135c4a01347f7644bd8e8d1d30d",
+    "stage1_g1.py": "bca6c8b714e942280111419bf7a9f142952a2cab3411a9d8c6939ae4d6244e28",
+    "stage1_gradient_probe.py": "e88579de63dc1abfd84835be1772b8d19afc7f0fe2be968b730b5261f806930b",
+    "stage1_head_comparison.py": "68dbe5790a72edb12e9d190d5bcfdc7fabc04980c997c70147da72c532f20b37",
+    "stage1_local_comparison.py": "3412435d6f91a5b04943a7fa2ea400481403c73f74a930128a537eafe32d5599",
+    "stage1_model.py": "a569f832ff3a55c18e802ada5e45b486ce5ad62c76c41b228445eaa8754d4d2a",
+    "stage1_offset_probe.py": "68b4d5406637e7a0a7342d1e33816fd946486fa37de7a4c1c8601e15d2d32660",
+    "stage1_smoke.py": "0c92a45e0e335b6b55e34ae542cb570fbffdbb7ebd746ebb1f585dc347146f56",
+    "stage1_structural.py": "d1d392ba52de1be6b12911a1b131716066a2777691803aeb7471158edeb7ed93",
+    "stage1_train.py": "b07f0b9dafef2da1d05b7bfd79c7f96e5b49c70b0060f03ee15f142e9c0cdce7",
+    "stage1_wide_cache.py": "49c435f8142a95350f28caea4888695c7b4660075cf67f5a0dd64f0f4a1e7c2a"
+  },
+  "pins": {
+    "C-42": {
+      "weight": "953a32442303a5c870bd7601931951d8edb217d3e98a36d792878bb6b59593aa",
+      "history": "af08acfd5a04d7c62435d9bd3e4055a3dfffb210e03ff292e1245ef8a2d860bf"
+    },
+    "D-42": {
+      "weight": "d34434b8679a0bdf7cd3a021c04b69f40ec1f068a912f4e6d4767c8f452de9d1",
+      "history": "076fbc55ff368c46434638bea3f7b469977cd761c7180d580120ecaa38688b75"
+    },
+    "A-42": {
+      "weight": "ac4d572f2f2ca6c62af6aa4b7b1c0d243cec3b37025f15aa0a1f1c4a0814423c",
+      "history": "af08acfd5a04d7c62435d9bd3e4055a3dfffb210e03ff292e1245ef8a2d860bf"
+    },
+    "C0-42": {
+      "weight": "ff1470a1db9773a45ffc88830f5ae927aaa8feeccab22e4d200c94f47318ea89",
+      "history": "af08acfd5a04d7c62435d9bd3e4055a3dfffb210e03ff292e1245ef8a2d860bf"
+    },
+    "TF-C-42": {
+      "weight": "976027bc263475a6662ce3d4218913fbbf520085e84ef73ecbad7f2c2b828b6a",
+      "history": "8212330b3473db48475dd88303521996732c91fe07774871163c6cc2f623ba7b"
+    },
+    "C-1234": {
+      "weight": "d9264f142c357e1602e4093d600b1a970666c8ca72f8fc3104ec54f9f21a6d92",
+      "history": "af08acfd5a04d7c62435d9bd3e4055a3dfffb210e03ff292e1245ef8a2d860bf"
+    },
+    "D-1234": {
+      "weight": "730daee5b6bd9d95b8663a2d9f101a26d1976114f728a87e48decf51cf620660",
+      "history": "83b086b46896cff64185cc6083e160302f9876016172284c162a186f8ce118d5"
+    },
+    "A-1234": {
+      "weight": "6c4f3757872c44685d49a85bcdd4713ccd65fea7d7ebe861bf1cb241f0adf758",
+      "history": "af08acfd5a04d7c62435d9bd3e4055a3dfffb210e03ff292e1245ef8a2d860bf"
+    },
+    "C0-1234": {
+      "weight": "b89f991ba59623ce5b1dc975640bc02461ea3f3ed720566ec5626f12fe4819a9",
+      "history": "af08acfd5a04d7c62435d9bd3e4055a3dfffb210e03ff292e1245ef8a2d860bf"
+    },
+    "TF-C-1234": {
+      "weight": "9ce0597c09b30f1e5559b238423e75ed5d9069358dc405e2549e922d31aaf0de",
+      "history": "8212330b3473db48475dd88303521996732c91fe07774871163c6cc2f623ba7b"
+    },
+    "C-7": {
+      "weight": "0b4ab9163fcc2ea3708b1e68acb61a6d8066bbe2a76ae0781401fe10aeeaed0e",
+      "history": "d611fa1bc3bf778433bb748ab59e9c30e19243a45fedbe74fb9154b1aafcc74a"
+    },
+    "D-7": {
+      "weight": "df247ef8020dc5aba75a4b288a858142c0603ad8a6acf3208ebeeb354f2694fb",
+      "history": "b72306d5631de45de52ce7e0619ecb4ba6f09671d0e27ebc891c56c281095974"
+    },
+    "A-7": {
+      "weight": "3340c5908418329e97e8ac7928dc237bf421039eb431e28fd80335f9f6c004f9",
+      "history": "aba843f9b592ae3b326ef1dbabdbb97e5657097e9e0216cf8870aa4eedbaec71"
+    },
+    "C0-7": {
+      "weight": "1a35948f3102118147833b45d9947fde072d2d7c5d6a66a222d35aad52eaf3df",
+      "history": "4aefe05ec9624d686df606dc4cb8c2a2e1392517a7883749cb97a33654f38950"
+    },
+    "TF-C-7": {
+      "weight": "b69594af9aa586774f91f646c87649d9cb0a64b3337d7fc03b510a475ca46f1a",
+      "history": "08733cae1faa0314b6d1b31a91a25cf1943fccac5729444c43c18f6b9ff38ea7"
+    },
+    "C-2024": {
+      "weight": "3a7c94b75c640ede917068556a9f4c66044109fe75630a6ad3d40785ae378319",
+      "history": "ee34f5051dc1b170101fd872aafec9516fc7ee2d658ddc676cc84d9d7c5471b3"
+    },
+    "D-2024": {
+      "weight": "c585f99b15db831fd854a80b9616abb02b30b333f3c4c7753fd14fe7f89793a8",
+      "history": "208e835e284ef8da1cf14eecc99c587912f76bd34e5be53372aa3385ac41329b"
+    },
+    "A-2024": {
+      "weight": "7d693cf6e4b4e83ad352f76f3180920774b16c5afa827297cdda4135708fb7e1",
+      "history": "fd72533be42c8dd91d4507752a87d029a57e3824436682e09eb86cf7aae90c3f"
+    },
+    "C0-2024": {
+      "weight": "3c1ae2020fd7eb761b5ecc0a2f439a7a99235f92ba82014b9f6596ddd8497e36",
+      "history": "0981b0b124e85bdb2f98e8b26f40715758406f6b42ca7d61c803a3270c60eedb"
+    },
+    "TF-C-2024": {
+      "weight": "4c149cb85875c0d204e08e1c0f4c2f54cf72f589efc3f8d5952506d8ac81b393",
+      "history": "5a73c92bd59fae08b39067569b2539ad561a9167724c16c5d22914af9bef6017"
+    },
+    "C-2025": {
+      "weight": "b803d424936da7aed16f4fb4ef84bcd5a622f54e4d859b046c65c31b3c4bcfb5",
+      "history": "5b7adc0012cb5a961caef72be899b3231eaa67089f417ff83a33b99b8d5c85b5"
+    },
+    "D-2025": {
+      "weight": "6b7b84dbd5466dec8cb6104791927a7b755e22a10b70747a77b7d77a5dc596c6",
+      "history": "7045646ae9d7da8e515cc2c380bb1163177c1213b2efdddbe680dec26f9e9f13"
+    },
+    "A-2025": {
+      "weight": "17341d2599473a7f89e5888eba543cb4c708d325d6820b07838b2bda9b37ecfb",
+      "history": "7dbdc0e3f59ea3d92e262c65bffea4332cca2971dc947e14a59491ee73b39422"
+    },
+    "C0-2025": {
+      "weight": "d717e79529e7b604b37fb87aacb868e24d6df1c14d4f1808173ade5505c4f620",
+      "history": "4d6a0d6f0e31e1cf05836b874bb74467969f63a072d9c596c38f644f60b286e9"
+    },
+    "TF-C-2025": {
+      "weight": "0eae9ceb61da5a75bb4450972061872de4978f328670f699088703df820f143a",
+      "history": "e708884347a2b43cc7dfe7800d983d2fdc2be102c54b27014e5be066e57536de"
+    },
+    "C-2026": {
+      "weight": "1d9cba3ce9a664b593bd1da43ed748691e6af5913b8b03dc415ed894bd45fb0b",
+      "history": "e7a6bf9a41c733b5b4d061e0eabf1ea43de5b6aff1d97353f1caf35ab9080f63"
+    },
+    "D-2026": {
+      "weight": "1b50538eec9b9c9b242796872656b6b515f4de41199b004a31715d76c595800a",
+      "history": "a5d9018b2312a810cbb26710d99b798315ce7eae28938d148fbc484dd21e47e9"
+    },
+    "A-2026": {
+      "weight": "4dfca68254597a5824e3f097fed237b3a6e0c53909bbc9211ba6325b73abb1f0",
+      "history": "6b111783431d7eb950c6a95eef207359b2bee77bcc5ed9d2e36cf81d6c1b63b5"
+    },
+    "C0-2026": {
+      "weight": "ab6bb0bad99aa08561e48afef793091eafa3e19153d660db96e49667752d88c6",
+      "history": "547bda6269bc5c280fc856a3c2d5d9ebea709577052a2e8f061fb9da365949b0"
+    },
+    "TF-C-2026": {
+      "weight": "fd1409883e85301b0df5bc13bda7828367275824192e5166ad2ce0db73a68601",
+      "history": "03c1e8ffebcb1b3861bdda3b4b4f57c7a71cbcf743a1fc3a2b011e03ce5d3bcf"
+    },
+    "C-7777": {
+      "weight": "0ac75f535d713de46607a27094ff3a607ad588d7d563c50a780705e5e4ea7d4d",
+      "history": "09dda54129b3707debf8a4e7c8e08b5ed0b68a6eb12f25dd8d082211ebdfd114"
+    },
+    "D-7777": {
+      "weight": "6e4c3fd22fb2f29ed6649deff8df45d752c8cc092f431e2a143f405a1c8d4eaf",
+      "history": "7c4af36dc43feacc31dbdcb06e6ef1be3a476245214430056fef37f4b1d473b4"
+    },
+    "A-7777": {
+      "weight": "b31c2afba7d1109beae667c6bf27964c405748ca47acc826e12e8dfa602369c7",
+      "history": "91788aabe015059d0d6fc0a0ebfabe431c72045cc4dabbec118b820d18da71f5"
+    },
+    "C0-7777": {
+      "weight": "ba4cb66a98fceb6dbdd3d3b39b340a91eb6d0d76e9c81a38a32c7cf340ee362f",
+      "history": "1eec1cf4d849233949b2d9f59c61ab9c1b168c51186b3de31eaa5405f7cac7f7"
+    },
+    "TF-C-7777": {
+      "weight": "a72ac077e0348005964c73d9613a833642c0e86ba9f480a3685f4a0821a53d8e",
+      "history": "d21a5bb9f57df6ba410db270a667941fb11ed5828001fcacb417030dae697d37"
+    }
+  },
+  "cache": "7c40ffa7027ad2b3d6c1cc79eba4190942069e8221b9a888538619d386821bbf",
+  "payloads": {
+    "test_id": "dbebc7f1d23d6315148e01d39532abb3694faf37911a1e5b2938879621e5cad8",
+    "sparse": "1543e1fbda73083d975b35cd16a53304645a8c436aa366bc045430f998d4cebf",
+    "depth20": "89835994f480d34aa583660638ecc3a41eb17b1e45e93ecc97a3b131d294e22e"
+  },
+  "data": "/workspace/lab-xj/users/jinxi/code/yhy/algorithmic-generalization-transformer-architectures/tmp",
+  "d_root": "/workspace/lab-xj/users/jinxi/code/yhy/algorithmic-generalization-transformer-architectures/tmp/plan014-s2-d01",
+  "torch": "2.6.0+cu124",
+  "cuda": "12.4",
+  "device": "NVIDIA H100 80GB HBM3",
+  "precision": "high",
+  "dtype": "torch.float32",
+  "matmul_tf32": true,
+  "horizon": 500,
+  "batch": 32,
+  "seed_order": [
+    42,
+    1234,
+    7,
+    2024,
+    2025,
+    2026,
+    7777
+  ],
+  "splits": [
+    "test_id",
+    "sparse",
+    "depth20"
+  ],
+  "arms": [
+    "C",
+    "D",
+    "A",
+    "C0",
+    "TF-C"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "spec": "f240014aa6de813f896f8dbb191befd6669f74743fdece844fb8bdcb482bcd96",
+  "files": {
+    "replay.csv": "68b5cfca123e0e65db7e129390179e7886b1488059f99d8e0fe6f6289e51609a"
+  },
+  "seed": 2026,
+  "arm": "C",
+  "split": "test_id",
+  "historical_checks": 1728
+}

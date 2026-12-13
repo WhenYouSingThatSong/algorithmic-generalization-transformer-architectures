@@ -1,0 +1,2 @@
+C 42 depth20 complete 13.7 s
+Pilot only, no historical gate yet {'seed': 42, 'arm': 'C', 'split': 'depth20', 'duration': 13.726317452266812, 'historical_checks': None, 'graphs': 32, 'probes': 32, 'through': 500, 'bytes': 4873683, 'peak_gpu': 295136256, 'seconds_at_pilot_rate': 23060.213319808245, 'bytes_at_pilot_rate': 8187787440, 'free_bytes': 704922685276160}

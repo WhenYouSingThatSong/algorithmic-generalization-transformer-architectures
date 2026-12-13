@@ -1,0 +1,21 @@
+Traceback (most recent call last):
+  File "/workspace/lab-xj/users/jinxi/code/yhy/algorithmic-generalization-transformer-architectures/tmp/analysis/frozen-long/PLAN-014/frozen_long.py", line 326, in <module>
+    main()
+  File "/workspace/lab-xj/users/jinxi/code/yhy/algorithmic-generalization-transformer-architectures/tmp/analysis/frozen-long/PLAN-014/frozen_long.py", line 321, in main
+    verify_gate(args.out/child,spec_id)
+  File "/workspace/lab-xj/users/jinxi/code/yhy/algorithmic-generalization-transformer-architectures/tmp/analysis/frozen-long/PLAN-014/frozen_long.py", line 218, in verify_gate
+    receipt = verify(root, spec_id)
+              ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/lab-xj/users/jinxi/code/yhy/algorithmic-generalization-transformer-architectures/tmp/analysis/frozen-long/PLAN-014/frozen_long.py", line 212, in verify
+    info = read(path/"done.json")
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/lab-xj/users/jinxi/code/yhy/algorithmic-generalization-transformer-architectures/tmp/analysis/frozen-long/PLAN-014/frozen_long.py", line 30, in read
+    return json.loads(path.read_text(encoding="utf8"))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/lab-xj/users/jinxi/.conda/envs/yhy11.6/lib/python3.12/pathlib.py", line 1027, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/lab-xj/users/jinxi/.conda/envs/yhy11.6/lib/python3.12/pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/workspace/lab-xj/users/jinxi/code/yhy/algorithmic-generalization-transformer-architectures/tmp/plan014-frozen-long-v1/cases/done.json'
