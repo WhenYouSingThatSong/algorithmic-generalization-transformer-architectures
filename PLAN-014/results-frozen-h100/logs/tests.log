@@ -1,0 +1,16 @@
+test_censor_relapse (test_frozen_long.TestFrozenLong.test_censor_relapse) ... ok
+test_clean_oracle_and_source (test_frozen_long.TestFrozenLong.test_clean_oracle_and_source) ... ok
+test_errors_and_censoring (test_frozen_long.TestFrozenLong.test_errors_and_censoring) ... ok
+test_full_path_including_interventions (test_frozen_long.TestFrozenLong.test_full_path_including_interventions) ... ok
+test_integer_replay_against_old_evaluator (test_frozen_long.TestFrozenLong.test_integer_replay_against_old_evaluator) ... ok
+test_nonfinite_stops (test_frozen_long.TestFrozenLong.test_nonfinite_stops) ... ok
+test_paired_no_changes_and_high_error (test_frozen_long.TestFrozenLong.test_paired_no_changes_and_high_error) ... ok
+test_receipt_detects_mutation (test_frozen_long.TestFrozenLong.test_receipt_detects_mutation) ... ok
+test_recurrence_requires_repetition (test_frozen_long.TestFrozenLong.test_recurrence_requires_repetition) ... ok
+test_short_horizon (test_frozen_long.TestFrozenLong.test_short_horizon) ... ok
+test_site_definitions (test_frozen_long.TestFrozenLong.test_site_definitions) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 3.922s
+
+OK

@@ -1,0 +1,2 @@
+C 42 depth20 complete 8.2 s
+H+100 pilot only, prior H+50 gate verified {'seed': 42, 'arm': 'C', 'split': 'depth20', 'duration': 8.238063851371408, 'historical_checks': None, 'graphs': 32, 'probes': 32, 'through': 100, 'bytes': 1675111, 'peak_gpu': 286741504, 'seconds_at_pilot_rate': 13839.947270303965, 'bytes_at_pilot_rate': 2814186480, 'free_bytes': 704723611025408}
