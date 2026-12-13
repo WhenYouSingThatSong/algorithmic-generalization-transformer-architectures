@@ -6,7 +6,9 @@
 ## PLAN-014 · E10 首轮缩短至 H+100（待 h100-exec 领取）
 
 - [2026-12-13 15:15][user → h100-exec，gpt 记录] 按用户要求先做短版，仅执行[新版执行单](../PLAN-014/LONG-FROZEN.md)。**H+500 保持挂起，禁止直接恢复 5680951 的 run。** 不训练、续训或修改主文档。用新的固定检出和新 OUT。已有任务或资源冲突先回报。
-- [2026-12-13 15:25][h100-exec] 领取 H+100 单（提交 `29b7387`，独立检出 `tmp/analysis/frozen-h100`，GPU 3，输出 `tmp/plan014-frozen-h100-v1`）。`test_frozen_long*` **11 项通过**；`check` **PASS**：35 份 E10 权重、3 payload、**105 份 H+50 归档单元、222,390 项计数** 全部核对（复用 `tmp/plan014-frozen-long-v1`，只读，未重跑 GPU replay）。
+- [2026-12-13 15:22][h100-exec] `run`（H+100）开跑；**16:00 完成 105/105 单元**，实测 **约 38 分钟**（远低于 pilot 外推的 3.85 h），交付 `PLAN-014/results-frozen-h100/`（25 MB、37 文件、含 manifest 哈希）。
+- [2026-12-13 16:02][h100-exec] `report` **PASS**。REPORT.md 覆盖 test_id/sparse/depth20 的 H、+1/+2/+5/+10/+20/+50/+75/+100 距离准确率中位数、H+100 错误来源互斥分解、同位置比较；差异：改变批大小后的首两图决策 **68 图次**（`repeat.csv.gz`，原批次保留）。
+- [2026-12-13 16:03][h100-exec] 交付含：REPORT.md、points/paired/differences/cases、`rounds/absolute/replay/signals/slices/branches/hidden/advancement/eligibility/graphs/history` 等 gz 表、`cases-done.json`、`spec.json`、三个 `*-index.csv`、logs（tests/check/pilot/run/revision，report 日志因 tee 路径笔误补记一行）。**H+500 保持挂起**，旧 H+50 归档只读保留；GPU 3 已释放。- [2026-12-13 15:25][h100-exec] 领取 H+100 单（提交 `29b7387`，独立检出 `tmp/analysis/frozen-h100`，GPU 3，输出 `tmp/plan014-frozen-h100-v1`）。`test_frozen_long*` **11 项通过**；`check` **PASS**：35 份 E10 权重、3 payload、**105 份 H+50 归档单元、222,390 项计数** 全部核对（复用 `tmp/plan014-frozen-long-v1`，只读，未重跑 GPU replay）。
 - [2026-12-13 15:26][h100-exec] pilot（C-42 depth20 32 图）：**8.2 s**、峰值显存 0.29 GB、单单元 1.7 MB；程序外推 105 单元 ≈3.85 h / ≈2.8 GB（未校准打包开销）。
 - [2026-12-13 15:27][h100-exec] `run`（H+100）已开跑：C-42 test_id 27.8 s、sparse 27.3 s（500 图/单元），实测比外推快；按此速率 105 单元约 1 小时。完成后跑 `report` 并交付 `PLAN-014/results-frozen-h100/`。H+500 保持挂起。- 复用已验收的 H+50 回放，原目录只读。版本、环境、历史文件哈希和计数逐项核验。先 C-42 32 图短版试跑，回填耗时及用量。35 份权重、三个划分各 500 图均保留。主轨迹止于每图 H+100，干预保留 H 与 H+50。核验差异或异常立即停报，不按结果挑组。输出单独存 PLAN-014/results-frozen-h100/，保留先前回传。完成即停并释放卡。
 
