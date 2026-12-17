@@ -1,0 +1,7 @@
+task,stage,edges,upstream,multi,max_children
+DAG,hold,57,36,13,4
+DAG,update,68,47,12,5
+depth20,hold,248,220,26,4
+depth20,update,1086,899,159,4
+sparse,hold,567,369,142,5
+sparse,update,3,2,1,2

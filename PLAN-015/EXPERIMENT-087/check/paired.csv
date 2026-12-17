@@ -1,0 +1,5 @@
+task,group,N,natural_next,peer_mean,matched,pairs,next_ok,restore1,divert1,restore2,divert2
+KG,slot,1,0,0.990566,1,1,0,0,0,0,0
+Poly,first,1,0,0.7971014,1,3,0,0,3,0,3
+Poly,recent,2,0,0.7932876,2,6,0,1,5,1,4
+Poly,slot,22,1,0.6284934,22,66,1,28,21,15,6
