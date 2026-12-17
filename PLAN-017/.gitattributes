@@ -1,0 +1,6 @@
+# Preserve the exact SHA-256 inputs recorded by done.json and verified.json.
+EXPERIMENT-120/summary.csv -text whitespace=cr-at-eol
+EXPERIMENT-120/pilot.py text eol=lf
+EXPERIMENT-122/summary.csv text eol=lf
+EXPERIMENT-122/cpu.py text eol=lf
+EXPERIMENT-122/replay.py text eol=lf

@@ -1,0 +1,38 @@
+2.6.0+cu124 threads 4
+17 12 initial mismatch 0
+17 12 normal mismatch 0
+17 12 hold mismatch 0
+verified 17 12
+17 32 initial mismatch 0
+17 32 normal mismatch 0
+17 32 hold mismatch 0
+verified 17 32
+17 36 initial mismatch 0
+17 36 normal mismatch 0
+17 36 hold mismatch 0
+verified 17 36
+18 12 initial mismatch 0
+18 12 normal mismatch 0
+18 12 hold mismatch 0
+verified 18 12
+18 32 initial mismatch 0
+18 32 normal mismatch 0
+18 32 hold mismatch 0
+verified 18 32
+18 36 initial mismatch 0
+18 36 normal mismatch 0
+18 36 hold mismatch 0
+verified 18 36
+19 12 initial mismatch 0
+19 12 normal mismatch 0
+19 12 hold mismatch 0
+verified 19 12
+19 32 initial mismatch 0
+19 32 normal mismatch 0
+19 32 hold mismatch 0
+verified 19 32
+19 36 initial mismatch 0
+19 36 normal mismatch 0
+19 36 hold mismatch 0
+verified 19 36
+PASS
