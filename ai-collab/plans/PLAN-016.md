@@ -1,6 +1,6 @@
 # PLAN-016　Bellman–Ford 配对机制分析
 
-**最新进度（2026-12-17）**　[109 应保持与应更新](../../PLAN-016/EXPERIMENT-109/README.md) 两种图冒烟通过，已在 CPU 执行七对旧权重复核。[110 结构配对](../../PLAN-016/EXPERIMENT-110/README.md) CPU、GPU 冒烟通过，GPU 5 空闲时已启动首对 C-42。运行后发现同卡新增其他计算进程，后续每组均须重新确认 GPU 5 空闲。不换卡。服务器 4a4dde9，目录 tmp/plan016-h109-v1 和 tmp/plan016-arch110-v1。
+**最新进度（2026-12-17）**　[109 应保持与应更新](../../PLAN-016/EXPERIMENT-109/README.md) CPU 七对稀疏图已完成，深图复核中。[110 结构配对](../../PLAN-016/EXPERIMENT-110/README.md) 首对通过技术验收，42 的 D 与原版 34,841 次移植逐项配对。曾在评估导入阶段发生同名模块冲突，改名后从已有断点评估，无重训。后六对按顺序等待 GPU 5 空闲后运行。服务器 4a4dde9，目录 tmp/plan016-h109-v1 和 tmp/plan016-arch110-v1。
 
 **给 PLAN-017**　[105 三档配置与结果](../../PLAN-016/EXPERIMENT-105/结果.md) · [逐种子正确数](../../PLAN-016/EXPERIMENT-105/counts.csv) · [106 配对表](../../PLAN-016/EXPERIMENT-106/seeds.md) · [各观察时点](../../PLAN-016/EXPERIMENT-106/curve.csv)。已有无额外保持、原版短保持、长保持的 C/D 对照，可直接复用。
 
