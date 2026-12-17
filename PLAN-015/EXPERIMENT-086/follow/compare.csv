@@ -1,0 +1,13 @@
+role,mode,group,N,change1,change2,new2,old2
+id,prefix,all,279,264,253,187,4
+id,prefix,back,252,252,234,180,3
+id,mult,all,450,430,410,318,4
+id,mult,back,386,386,363,292,3
+id,full,all,415,404,397,305,4
+id,full,back,337,337,322,259,3
+peer,prefix,all,333,324,297,226,4
+peer,prefix,back,252,247,227,177,4
+peer,mult,all,533,520,506,412,10
+peer,mult,back,397,392,378,317,6
+peer,full,all,433,427,414,313,4
+peer,full,back,342,340,330,258,1

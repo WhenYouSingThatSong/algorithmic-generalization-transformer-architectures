@@ -1,0 +1,5 @@
+{'id': '10', 't': '25', 'kind': 'main', 'tokens': '5 3 8 8 9 5 8 1 9 7 3 5 10 9 5 5 5 7 10 10 5 10 4 8 5 8 3 10 3 9 8 1', 'truth': '5 8 10 3 5 8 9 5 3 10 7 5 2 0 1 6 10 2 10 7 5 10 4 10 4 2 10 9 5 8 9 9', 'pred': '5 8 10 3 5 8 9 5 3 10 7 5 2 0 1 6 10 2 10 7 5 10 4 10 5 2 10 9 5 8 9 9', 'terminal': '1'}
+{'pair': '2', 'role': 'id', 'mode': 'prefix', 'i': '10', 't': '25', 's': '4', 'w': '5', 'm': '3', 'n': '4', 'initial': '1', 'old': '2', 'prefix': '5', 'mult': '6', 'both': '10', 'pred': '5', 'next_pred': '7', 'next_m': '10', 'back': '1', 'donor_ok': '1', 'read_prefix': '5', 'read_mult': '3', 'norm': '11.7743967'}
+{'base': [2, 10, 9], 'edited': [5, 7, 0], 'eq_only': [5, 10, 9], 'ops_only': [2, 7, 0], 'next_only': [2, 7, 0], 'keep_next': [5, 10, 9], 'previous_only': [2, 10, 9], 'later_only': [2, 10, 9]}
+PASS event ID, truth, first read under all path interventions, hashes and counts
+a51d3ca2407f9a957ff05c039edc3f1b9c89941210d0920b8617e80fd373ce5b  details86.py

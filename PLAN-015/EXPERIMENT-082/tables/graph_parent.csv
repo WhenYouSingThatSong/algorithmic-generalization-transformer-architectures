@@ -1,0 +1,5 @@
+split,seed,feature,N,first_parent,majority,edges,graphs,agree,parent_back,child_step,child_next
+DAG,42,h,9888,4081,480,86,6,65,0,0.5141613,1.4825453
+DAG,42,logits,9888,2385,480,86,6,65,0,0.5141613,1.4825453
+DAG,1234,h,9888,4173,480,53,9,35,0,0.415027,0.753844
+DAG,1234,logits,9888,2088,480,53,9,35,0,0.415027,0.753844
