@@ -31,7 +31,7 @@ def build():
         (HERE/dest).open("x").write(new)
     patch("stage1_train","fit113.py",[
         ("diagnostics = {}", "diagnostics = dict(H=batch.depth.tolist(), ids=batch.seeds.tolist())"),
-        ("# The exact same unmodified round target and masks for C and D.", "# D2 uses original labels and a reference mask."),
+        ("# The exact same unmodified round target and masks for C and D.", "# D2/D3 use original labels and a reference mask."),
         ("yield round_loss(out, batch.inputs, batch.target(t))",
          "yield (transfers.loss(t, out, batch.inputs, batch.target(t)) if transfers is not None else round_loss(out, batch.inputs, batch.target(t)))")])
     (HERE/"changes.diff").open("x").writelines(diff)

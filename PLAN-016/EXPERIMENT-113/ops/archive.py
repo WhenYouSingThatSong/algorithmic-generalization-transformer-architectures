@@ -10,7 +10,7 @@ def extract(root,arms,part):
     for sd in arms:
         ack=read(root/f"pair-{sd}.json")
         assert ack["pass_pair"] and ack["steps"]==6250 and ack["seed"]==sd
-        for a in ("D2",):
+        for a in ("D2","D3"):
             d=root/"runs"/f"{a}-short-{sd}"
             tr,ev=[read(d/(name+".json")) for name in ("trained","evaluated")]
             assert tr["seed"]==sd and tr["arm"]==a and tr["hold"]=="short"
@@ -25,7 +25,7 @@ def extract(root,arms,part):
                 yield dict(seed=sd,arm=a,weight=ev["checkpoint"],steps=ack["steps"],
                     train_seconds=round(tr["elapsed"],2),peak=tr["peak"],active=counts.get("active",0),
                     stable=counts.get("stable",0),changed=counts.get("changed",0),
-                    masked_reach=counts["reach"],masked_distance=counts["distance"],
+                    hold_nodes=counts["hold"],masked_reach=counts["reach"],masked_distance=counts["distance"],
                     masked_parent=counts["parent"],parent_only=counts["parent_only"],
                     val_correct=tr["val"]["correct"],val_n=tr["val"]["eligible"],
                     max_preclip=max(x["max_preclip_norm"] for x in logs),

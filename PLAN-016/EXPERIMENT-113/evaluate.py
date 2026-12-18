@@ -4,8 +4,11 @@ from types import SimpleNamespace
 import sys
 ROOT=Path(__file__).resolve().parent
 sys.path.insert(0,str(ROOT))
+from release import require_release
+if __name__ == "__main__":
+    require_release(ROOT)
 from worker import manifest, REFDATA, P, sha, write, check, SEEDS
-from worker import CFG, LoopModel, asdict, torch
+from worker import ARMS, Policy, CFG, LoopModel, asdict, torch
 from frozen_long import graphs,calculate,inventory,read,rows,load_model,SPLITS,EXTRA
 
 def verify_code():
@@ -16,7 +19,7 @@ def verify_code():
     check(tuple(old["splits"])==SPLITS and old["horizon"]==EXTRA==100,"protocol")
 
 def run(arm,hold,seed):
-    check(arm=="D2" and hold=="short" and seed in SEEDS,"configuration")
+    check(arm in ARMS and hold=="short" and seed in SEEDS,"configuration")
     run=ROOT/"runs"/f"{arm}-{hold}-{seed}"
     trained=read(run/"trained.json")
     check((trained["arm"],trained["hold"],trained["seed"])==(arm,hold,seed),"training identity")
@@ -24,7 +27,7 @@ def run(arm,hold,seed):
     check(sha(run/"last.pt")==weight,"weight")
     ck=torch.load(run/"last.pt",weights_only=True,map_location="cpu")
     check(ck["epoch"]==10 and ck["seed"]==seed and ck["config"]==asdict(CFG)
-        and ck["intervention"]["arm"]==arm+"-cls" and ck["scheduler"]["last_epoch"]==6250 and
+        and ck["intervention"]==Policy(seed,arm).settings and ck["scheduler"]["last_epoch"]==6250 and
         ck["split_payload_sha256"]=={k:REFDATA[k]["payload_sha256"] for k in ("train","val_id")},"E10")
     model=LoopModel(CFG)
     model.load_state_dict(ck["model"],strict=True)

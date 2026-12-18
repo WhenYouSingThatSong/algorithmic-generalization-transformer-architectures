@@ -6,9 +6,10 @@ from supervision import Policy, D1, masked_loss
 from stage1_model import round_loss
 from stage2_transfer import START
 
-def slow_reference(b, intervention):
+def slow_reference(b, intervention, d3):
     masks = intervention.skip.numpy()
     expected = np.zeros_like(masks)
+    hold = np.zeros_like(expected)
     for t, sites in intervention.groups.items():
         for i, graph, s in sites:
             n = int(b.inputs.valid[i].sum())
@@ -22,6 +23,7 @@ def slow_reference(b, intervention):
                 d, a, p = b.target(r)
                 nxt = [None]*n
                 nxt[src] = int(d[i,src])
+                prev, was_reached, _ = b.target(r-1)
                 for v in range(n):
                     if v == src:
                         continue
@@ -31,9 +33,14 @@ def slow_reference(b, intervention):
                     expected[r,0,i,v] = (nxt[v] is not None) != bool(a[i,v])
                     if a[i,v]:
                         expected[r,1,i,v] = nxt[v] != int(d[i,v])
+                        if (v != s.target and was_reached[i,v] and prev[i,v] == d[i,v]
+                                and nxt[v] != int(d[i,v])):
+                            hold[r,:,i,v] = True
                         expected[r,2,i,v] = opts != set(p[i,v].nonzero().flatten().tolist())
                 state = nxt
+            assert d3.hold_counts[graph] == hold[t+1:,1,i].sum(1).tolist()
     np.testing.assert_array_equal(expected, masks)
+    np.testing.assert_array_equal(hold, d3.skip.numpy())
 
 def cases(b, seeds):
     counts = np.zeros(3, dtype=int)
@@ -47,7 +54,9 @@ def cases(b, seeds):
             step, slack = START+slot, 2+slot
             tr = policy.prepare(b, step, slack)
             assert tr.groups == D1(seed).prepare(b, step, slack).groups
-            slow_reference(b, tr)
+            d3 = Policy(seed, "D3").prepare(b, step, slack)
+            assert tr.groups == d3.groups
+            slow_reference(b, tr, d3)
             counts += tr.skipped
             ties += tr.parent_only
             for t, sites in tr.groups.items():
@@ -65,10 +74,10 @@ def loss_test(b, o):
     d, a, p = dst
     keep = x.valid & ~x.source
     skip = torch.zeros((3,*keep.shape), device=d.device, dtype=torch.bool)
-    torch.testing.assert_close(masked_loss(o,x,dst,skip), round_loss(o,x,dst))
+    torch.testing.assert_close(masked_loss(o,x,dst,skip,"D2"), round_loss(o,x,dst))
     idx = keep.nonzero()[:3]
     skip[torch.arange(3,device=d.device),idx[:,0],idx[:,1]] = True
-    loss = masked_loss(o,x,dst,skip)
+    loss = masked_loss(o,x,dst,skip,"D2")
     r, v, k = keep & ~skip[0], keep & a & ~skip[1], keep & a & ~skip[2]
     expected = (F.binary_cross_entropy_with_logits(o.reach_logit[r],a[r].float())
         + F.cross_entropy(o.distance_logits[v],d[v].long())
@@ -77,4 +86,4 @@ def loss_test(b, o):
     gradients = torch.autograd.grad(loss,(o.reach_logit,o.distance_logits,o.pred_prob))
     for grad, valid in zip(gradients,(r,v,k)):
         assert not grad[~valid].any() and grad[valid].abs().max() > 0
-    assert masked_loss(o,x,dst,~torch.zeros_like(skip)) == 0
+    assert masked_loss(o,x,dst,~torch.zeros_like(skip),"D2") == 0

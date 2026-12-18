@@ -1,10 +1,13 @@
-"""D2 supervision comparison for PLAN-016. From the repo root, build.py first."""
+"""D2/D3 supervision comparison for PLAN-016. From the repo root, build.py first."""
 import sys, time, json, math, os, random
 from collections import Counter
 from pathlib import Path
 from dataclasses import asdict
 
 from build import PIN, P, HERE, sha
+from release import require_release
+if __name__ == "__main__":
+    require_release(HERE)
 sys.path.insert(1,str(P.resolve()))
 import torch
 import numpy as np
@@ -12,7 +15,7 @@ import fit113 as tr
 from stage2_transfer import START
 from stage1_data import CachedGraphs, collate, WIDE_CACHE
 from stage1_model import LoopModel, ModelConfig
-from supervision import Policy
+from supervision import Policy, ARMS
 from checks import cases, loss_test
 
 torch.set_float32_matmul_precision("high")
@@ -42,7 +45,7 @@ def manifest():
     check(sha(REF)==old["cache_audit"],"cache identity")
     return dict(code={f.name:sha(f) for f in sorted(HERE.glob("*.py"))},
         base=PIN,cache=sha(REF),torch=str(torch.__version__),precision=torch.get_float32_matmul_precision(),
-        seeds=list(SEEDS),arms=["D2"],hold="short",epochs=10,steps=6250,batch=32,
+        seeds=list(SEEDS),arms=list(ARMS),hold="short",epochs=10,steps=6250,batch=32,
         tf=1563,first=START,selection="last.pt",config=asdict(CFG))
 
 def smoke(device):
@@ -63,14 +66,14 @@ def smoke(device):
     check(not o.pred_prob[~bb.inputs.edge_mask].any(),"edge mask")
     loss_test(bb,o)
     opt,sched=tr.optimizer_for(model,.001,6250)
-    for arm,slack in [("D2",2),("D2",6)]:
+    for arm,slack in [(a,s) for a in ARMS for s in (2,6)]:
         diag={}
         def gradients(m,opt):
             for l in [*m.layers,m.pred_q,m.pred_k,m.hidden_in]:
                 check(any(p.grad is not None and torch.isfinite(p.grad).all() and p.grad.abs().max()>0 for p in l.parameters()),"gradient")
         loss,norm=tr.train_update(model,bb,opt,sched,slack,transfers=Policy(42,arm).prepare(b,START,slack),
                      diagnostics=diag,before_clip=gradients)
-        check(bool(diag.get("transfers"))==(arm=="D2") and math.isfinite(loss+norm),"update")
+        check(bool(diag.get("transfers")) and math.isfinite(loss+norm),"update")
         print(device,arm,loss,norm,flush=True)
     print("PASS 113",device,flush=True)
 
@@ -90,9 +93,14 @@ def audit(out,arm,hold,seed):
                   r["slack"]==slack and r["graph_rounds"]==32*(max(r["H"])+slack-1) and
                   r["teacher_probability"]==tr.teacher_probability(step,1563) and
                   math.isfinite(r["loss"]) and math.isfinite(r["preclip_norm"]),step)
-            if arm=="D2" and step>=START:
+            if step>=START:
                 events=r["transfers"]
-                check(r["skipped"][0]==0 and r["parent_only"]<=r["skipped"][2],step)
+                hold_nodes = sum(sum(e["downstream_hold_by_round"]) for e in events)
+                totals["hold"] += hold_nodes
+                if arm == "D2":
+                    check(r["skipped"][0]==0 and r["parent_only"]<=r["skipped"][2],step)
+                else:
+                    check(r["skipped"] == [hold_nodes]*3 and r["parent_only"] == 0,step)
                 totals.update(dict(zip(("reach","distance","parent"),r["skipped"],strict=True)))
                 totals["parent_only"]+=r["parent_only"]
                 check(len(events)==len({e["graph"] for e in events})<=r["eligible_graphs"]<=32,step)
@@ -100,16 +108,19 @@ def audit(out,arm,hold,seed):
                 for e in events:
                     check(abs(e["delta"]) in (1,2,5) and e["target"]!=e["donor"] and
                           (e["phase"] in ("active","stable")) and 1<=e["t"]<max(r["H"])+slack,step)
+                    check(len(e["downstream_hold_by_round"]) == max(r["H"])+slack-e["t"], step)
                     totals[e["phase"]]+=1
                     totals["changed"]+=int(e["changed"])
             else:
                 check("transfers" not in r,"unexpected transfer")
-    check(step==6250 and totals["active"] and totals["stable"] and totals["distance"] and totals["parent_only"],"dose")
+    check(step==6250 and totals["active"] and totals["stable"] and totals["distance"] and totals["hold"],"dose")
+    if arm == "D2":
+        check(totals["parent_only"] > 0, "no predecessor-only exclusions")
     return dict(events=dict(totals),val=ck["val_id"],hashes={n:sha(out/n) for n in
             ("steps.jsonl","training.jsonl","warmup.pt","last.pt")})
 
 def run(arm,hold,seed):
-    check(arm=="D2" and hold=="short" and seed in SEEDS,"config")
+    check(arm in ARMS and hold=="short" and seed in SEEDS,"config")
     check(json.loads((HERE/"spec.json").read_text())==manifest(),"code drift")
     data("train")
     data("val_id")
