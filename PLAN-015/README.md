@@ -1,6 +1,6 @@
 # PLAN-015　Loop Transformer 隐藏态中的错误信息与自纠错机制
 
-2026-12-17 · 081–087 已完成。[087 选择性传播与更新](EXPERIMENT-087/README.md)。[阶段小结](阶段小结-081至086.md) · [推进日志](日志.md) · [候选下一步](TODO.md) · [协作进度](../ai-collab/plans/PLAN-015.md)
+2026-12-17 · 081–088 已完成。[088 选择性更新](EXPERIMENT-088/README.md) · [087 选择性传播与更新](EXPERIMENT-087/README.md)。[阶段小结](阶段小结-081至086.md) · [推进日志](日志.md) · [候选下一步](TODO.md) · [协作进度](../ai-collab/plans/PLAN-015.md)
 
 **当模型某一轮读错、下一轮又读对时，实际传给下一轮的计算结果也曾经错过吗？** 目前只研究常规训练的连续模型 C，五项任务共 18 份冻结权重。人工改动仅用于测试时追踪信息，未训练新模型，也没有比较自纠错训练的收益。
 
@@ -16,6 +16,7 @@
 | [085](EXPERIMENT-085/README.md) | 定位影响续算的位置，对照原题自然偏离与人工替换 | [位置表](EXPERIMENT-085/test/positions.csv) · [方法](EXPERIMENT-085/方法.md) |
 | [086](EXPERIMENT-086/README.md) | 模多项式 19 的自然回正、读取位置、向量分量和跨轮路径 | [事前范围](EXPERIMENT-086/事前记录.md) · [干预与复核](EXPERIMENT-086/方法.md) |
 | [087](EXPERIMENT-087/README.md) | 追踪上游错值、下游原值与自然回正，对比等号和操作位置 | [图上配对](EXPERIMENT-087/match/matched.csv) · [顺序任务例外](EXPERIMENT-087/check/exceptions.csv) · [复核](EXPERIMENT-087/方法.md) |
+| [088](EXPERIMENT-088/README.md) | 分开查历史一致性与当前可见信息，测试相同父子候选在两种上下文中能否正确取舍 | [自然分层](EXPERIMENT-088/natural/overlap.csv) · [DAG](EXPERIMENT-088/dag2/paired.csv) · [最短路](EXPERIMENT-088/bf2/paired.csv) |
 
 ## 各任务可以怎样判断对错
 
@@ -35,7 +36,7 @@
 
 - 084 更换初值时曾生成不在输入范围内的 0。原表保留用于审计，模多项式 19 采用 085 合法初值复核，17、18 的旧初值对照不用。085 试跑版不纳入归档。
 - 086 的组合对照初版只匹配当轮乘数。修订后匹配同轮、同当前真值、同下一乘数，使用 [matched](EXPERIMENT-086/matched/composition.csv) 的 694 对。早期版本不纳入归档。原来的自然观察分母仍为 938。
-- 从各实验目录用 Python 3 运行 081 的 `verify.py`、082、083-084、085 的 `check.py`、086 的 `check86.py`、087 的 `verify87.py`。这些脚本读取已存的文件，核对摘要、分母和配对，不调用模型。081 依赖同级 phase1 表，后续检查也会引用前批记录。权重、缓存和逐例大表未入库，索引见各批复核说明。
+- 从各实验目录用 Python 3 运行 081 的 `verify.py`、082、083-084、085 的 `check.py`、086 的 `check86.py`、087 的 `verify87.py`、088 的 `verify88.py`。这些脚本读取已存的文件，核对摘要、分母和配对，不调用模型。081 依赖同级 phase1 表，后续检查也会引用前批记录。权重、缓存和逐例大表未入库，索引见各批复核说明。
 
 ## 原研究计划（2026-12-16）
 

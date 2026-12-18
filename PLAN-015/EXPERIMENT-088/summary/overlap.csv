@@ -1,0 +1,5 @@
+keys,buckets,wt,n0,follow0,keep0,other0,n1,follow1,keep1,other1
+band,4,196,336,186.0,9.0,1.0,317,167.4357955,8.8335227,19.7306818
+seed phase delta history band,38,106,193,101.0,4.0,1.0,169,97.775,6.5583333,1.6666667
+seed gid phase delta history shift band,23,36,50,35.0,1.0,0.0,56,30.6666667,4.3333333,1.0
+seed gid phase delta history shift band current,8,14,21,13.0,1.0,0.0,18,12.5,0.5,1.0
