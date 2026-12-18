@@ -1,5 +1,5 @@
 """Generate 124's tabulated results from the small archive. No torch."""
-from archive import check, HERE, ARMS, SEEDS, read
+from ledger import check, HERE, ARMS, SEEDS, read
 import csv
 from collections import Counter
 
