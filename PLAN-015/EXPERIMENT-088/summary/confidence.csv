@@ -1,0 +1,9 @@
+prior,band,N,keep,follow,other
+conflict,ge.99,62,0,53,9
+conflict,lt.75,128,45,73,10
+conflict,lt.95,72,1,69,2
+conflict,lt.99,55,1,46,8
+consistent,ge.99,202,0,202,0
+consistent,lt.75,20,6,14,0
+consistent,lt.95,63,2,60,1
+consistent,lt.99,51,1,50,0

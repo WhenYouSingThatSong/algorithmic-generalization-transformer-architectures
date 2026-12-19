@@ -1,0 +1,7 @@
+test_id 468 2265 Counter({'lastdown': 620, 'just': 571, 'late': 516, 'hold': 284, 'advance': 232, 'plateau': 42})
+sparse 936 4054 Counter({'just': 526, 'lastdown': 520, 'late': 498, 'hold': 150, 'advance': 73, 'plateau': 22})
+depth20 1436 7929 Counter({'lastdown': 892, 'hold': 741, 'just': 631, 'advance': 603, 'late': 580, 'plateau': 428})
+pool.csv.gz eb72614735f1f58069e42c953df6d56de5f37a6c5ee3e1f15c47cdfed0b44115
+sites.csv 9d3813c5660df757a71eae6963b378d4612835978453a2f3470257a0098ed205
+graphs.csv addfcfc3dec718d71bf1b5e195c1d8a830aae1090d8b9851fdeb1f6a645d7398
+census.csv 82b8f5c5d94d7a66924b69cf378b83f9df5d1b382eb11ba892ce8bc09f6d1227

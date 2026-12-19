@@ -1,0 +1,13 @@
+natural_final -1 back 84 23 0 23 0
+natural_final -1 other 33 9 0 9 0
+natural_final -1 follows 3 0 0 0 0
+natural_final 0 back 84 75 15 60 0
+natural_final 0 other 33 5 1 4 0
+natural_final 0 follows 3 0 0 0 0
+fresh -1 back 175 53 0 53 0
+fresh -1 other 65 16 0 16 0
+fresh -1 follows 8 2 0 2 0
+fresh 0 back 175 154 19 135 0
+fresh 0 other 65 11 0 11 0
+fresh 0 follows 8 1 0 1 0
+PASS hashes, input ranges, self-replays, paired cases

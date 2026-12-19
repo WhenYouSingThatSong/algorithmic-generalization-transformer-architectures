@@ -1,0 +1,9 @@
+period,right_arm,first_return,n,constant_truth,no_update,prev_right
+early,D1,False,50,26,24,44
+early,D1,True,167,26,15,0
+early,D3,False,73,15,12,63
+early,D3,True,142,22,13,0
+late,D1,False,9,9,9,9
+late,D1,True,163,163,0,0
+late,D3,False,3,3,3,3
+late,D3,True,211,211,0,0

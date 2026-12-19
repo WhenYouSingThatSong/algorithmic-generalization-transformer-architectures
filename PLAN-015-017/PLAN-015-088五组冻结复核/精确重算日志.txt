@@ -1,0 +1,83 @@
+2026-12-19T13:25:29+08:00 – 2026-12-19T13:25:32+08:00 exit_code=0
+test_id2 N both keep follow D1_match 434 434 0 0 432
+sparse2 N both keep follow D1_match 206 206 0 0 205
+test_id3 N both keep follow D1_match 294 0 294 0 294
+sparse3 N both keep follow D1_match 190 0 190 0 190
+test_id further revision: N then #matching current reference (C TF-C D1 D2 D3) 308 308 308 308 308 308
+sparse further revision: N then #matching current reference (C TF-C D1 D2 D3) 55 55 55 55 55 55
+
+2026-12-19T13:26:30+08:00 – 2026-12-19T13:29:13+08:00 exit_code=0
+C 7
+C 42
+C 1234
+C 2024
+C 2025
+C 2026
+C 7777
+TF-C 7
+TF-C 42
+TF-C 1234
+TF-C 2024
+TF-C 2025
+TF-C 2026
+TF-C 7777
+D1 7
+D1 42
+D1 1234
+D1 2024
+D1 2025
+D1 2026
+D1 7777
+D2 7
+D2 42
+D2 1234
+D2 2024
+D2 2025
+D2 2026
+D2 7777
+D3 7
+D3 42
+D3 1234
+D3 2024
+D3 2025
+D3 2026
+D3 7777
+weights 35 0fb53eb67ebad30c4bf58cec2a797e426558ff6f0d59fe8fc8e85fa960b817ef
+progress 248920 a00beeb220f66bf4f195c829da2496841e119ea6ed1837481794c67ff5f238ed
+mixed 14840 0671932d6b653938653b7cc07bb7acb815808318df402a23c26768c6e4d0d1bb
+
+2026-12-19T13:29:51+08:00 – 2026-12-19T13:29:54+08:00 exit_code=0
+test_id2 C 434 434 434 0 0
+test_id2 TF-C 434 434 434 0 1
+test_id2 D1 434 434 434 0 432
+test_id2 D2 434 434 434 0 0
+test_id2 D3 434 434 434 0 93
+test_id3 C 294 294 0 294 0
+test_id3 TF-C 294 294 0 294 0
+test_id3 D1 294 294 0 294 294
+test_id3 D2 294 294 0 294 0
+test_id3 D3 294 294 0 294 55
+sparse2 C 206 206 206 0 0
+sparse2 TF-C 206 206 206 0 2
+sparse2 D1 206 206 206 0 205
+sparse2 D2 206 206 206 0 0
+sparse2 D3 206 206 206 0 33
+sparse3 C 190 190 0 190 1
+sparse3 TF-C 190 190 0 190 0
+sparse3 D1 190 190 0 190 190
+sparse3 D2 190 190 0 190 0
+sparse3 D3 190 190 0 190 26
+normal test_id all 26152 26152 4130 4130 0 0
+normal test_id selected 2604 2604 308 308 0 0
+normal test_id shared 2604 2604 308 308 0 0
+normal test_id refdiff 4130 4130 4130 4130 0 0
+normal test_id refdiff_finite 2289 2289 2289 2289 0 0
+normal test_id shared_diff 308 308 308 308 0 0
+normal test_id aligned_diff 308 308 308 308 0 0
+normal sparse all 23632 22820 4242 4056 151 0
+normal sparse refdiff 3479 3470 3477 3470 3 0
+normal sparse refdiff_finite 1183 1174 1181 1174 3 0
+normal sparse selected 1197 1193 68 64 4 0
+normal sparse shared 1183 1181 65 63 2 0
+normal sparse shared_diff 55 55 55 55 0 0
+normal sparse aligned_diff 55 55 55 55 0 0

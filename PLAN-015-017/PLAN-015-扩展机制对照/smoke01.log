@@ -1,0 +1,13 @@
+validated test_id 468 22
+validated sparse 468 20
+validated depth20 500 188
+Traceback (most recent call last):
+  File "/workspace/lab-xj/users/jinxi/code/yhy/algorithmic-generalization-transformer-architectures/tmp/plan015-expanded088-v1/frozen.py", line 133, in <module>
+    if test:work(('C',7))
+            ^^^^^^^^^^^^^
+  File "/workspace/lab-xj/users/jinxi/code/yhy/algorithmic-generalization-transformer-architectures/tmp/plan015-expanded088-v1/frozen.py", line 129, in work
+    M=model(arm,seed)
+      ^^^^^^^^^^^^^^^
+  File "<string>", line 63, in model
+  File "<string>", line 17, in put
+NameError: name 'arm' is not defined. Did you mean: 'arms'?

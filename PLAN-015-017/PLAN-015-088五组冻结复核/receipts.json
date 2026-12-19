@@ -1,0 +1,30 @@
+{
+  "events.csv": {
+    "sha256": "dccb5769105e85e7b37738149bc3e70bed9fffc576686d465d8608a8e4736a5b",
+    "rows": 7420
+  },
+  "identity.csv": {
+    "sha256": "6671348256d285d3f3aef2961a41553e43414eefdc1c33b440a00cb80a85fe31",
+    "rows": 35
+  },
+  "natural.csv": {
+    "sha256": "016213406478a3298a0f1248c5f15bb79a4ba2cb40a375a4e02b283b5a553b09",
+    "rows": 160
+  },
+  "normal.csv": {
+    "sha256": "cebb7cbd1317d55e8f43b5e8ff1309c4c818ce2f53e79c2e9aa7ece85ce63cff",
+    "rows": 70
+  },
+  "paired.csv": {
+    "sha256": "dc6eb2e88050ef6770a0995e09e153f4ee47e6600cfcf81494753406a727361c",
+    "rows": 1920
+  },
+  "updates.csv": {
+    "sha256": "855d429515d90f3ff5f2efcf9d0e91cb53ec932252ce0c85ef3fab168d272358",
+    "rows": 19092
+  },
+  "weights.csv": {
+    "sha256": "0fb53eb67ebad30c4bf58cec2a797e426558ff6f0d59fe8fc8e85fa960b817ef",
+    "rows": 35
+  }
+}

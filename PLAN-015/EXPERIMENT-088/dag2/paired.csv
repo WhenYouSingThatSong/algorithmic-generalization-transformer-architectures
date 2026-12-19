@@ -1,0 +1,7 @@
+task,seed,N,eligible,graphs,subset,n,select,reverse,stay,follow,other,changed,u_correct_both,mean_target_prob_change
+DAG,42,96,96,24,any,96,12,0,5,40,39,41,79,0.3131513
+DAG,42,96,96,24,normal_pass,96,12,0,5,40,39,41,79,0.3131513
+DAG,1234,96,96,24,any,96,13,0,8,16,59,67,55,0.2484498
+DAG,1234,96,96,24,normal_pass,96,13,0,8,16,59,67,55,0.2484498
+DAG,all,192,192,24,any,192,25,0,13,56,98,108,134,0.2808005
+DAG,all,192,192,24,normal_pass,192,25,0,13,56,98,108,134,0.2808005

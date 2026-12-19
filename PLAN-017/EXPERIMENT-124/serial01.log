@@ -1,0 +1,66 @@
+complete 2026-ordinary
+complete 2026-hold
+waiting 2026-12-18 11:58:15
+waiting 2026-12-18 11:58:36
+waiting 2026-12-18 11:58:56
+waiting 2026-12-18 11:59:16
+waiting 2026-12-18 11:59:37
+waiting 2026-12-18 11:59:57
+waiting 2026-12-18 12:00:17
+waiting 2026-12-18 12:00:38
+waiting 2026-12-18 12:00:58
+waiting 2026-12-18 12:01:18
+waiting 2026-12-18 12:01:39
+waiting 2026-12-18 12:01:59
+waiting 2026-12-18 12:02:20
+waiting 2026-12-18 12:02:40
+waiting 2026-12-18 12:03:00
+waiting 2026-12-18 12:03:21
+waiting 2026-12-18 12:03:41
+waiting 2026-12-18 12:04:01
+waiting 2026-12-18 12:04:22
+waiting 2026-12-18 12:04:42
+waiting 2026-12-18 12:05:02
+waiting 2026-12-18 12:05:22
+waiting 2026-12-18 12:05:43
+waiting 2026-12-18 12:06:03
+waiting 2026-12-18 12:06:24
+2026-12-18 12:06:47 2026-semantic GPU 4
+done 2026-semantic PASS 2026 semantic False 1489
+2026-12-18 12:08:07 42-ordinary GPU 4
+done 42-ordinary PASS 42 ordinary None 0
+2026-12-18 12:09:27 42-hold GPU 4
+done 42-hold PASS 42 hold None 0
+2026-12-18 12:10:45 42-semantic GPU 4
+done 42-semantic PASS 42 semantic None 1488
+2026-12-18 12:12:04 1234-ordinary GPU 4
+done 1234-ordinary PASS 1234 ordinary None 0
+2026-12-18 12:13:24 1234-hold GPU 4
+done 1234-hold PASS 1234 hold None 0
+2026-12-18 12:14:42 1234-semantic GPU 4
+done 1234-semantic PASS 1234 semantic None 1489
+2026-12-18 12:16:03 eval-2026-ordinary GPU 4
+done eval-2026-ordinary EVAL PASS 2026 ordinary 68736
+2026-12-18 12:18:33 eval-2026-initial GPU 4
+done eval-2026-initial EVAL PASS 2026 initial 21120
+2026-12-18 12:19:30 eval-2026-hold GPU 4
+done eval-2026-hold EVAL PASS 2026 hold 68736
+2026-12-18 12:22:01 eval-2026-semantic GPU 4
+done eval-2026-semantic EVAL PASS 2026 semantic 68736
+2026-12-18 12:24:38 eval-42-ordinary GPU 6
+done eval-42-ordinary EVAL PASS 42 ordinary 21120
+2026-12-18 12:25:36 eval-42-initial GPU 6
+done eval-42-initial EVAL PASS 42 initial 21120
+2026-12-18 12:26:33 eval-42-hold GPU 6
+done eval-42-hold EVAL PASS 42 hold 21120
+2026-12-18 12:27:31 eval-42-semantic GPU 6
+done eval-42-semantic EVAL PASS 42 semantic 21120
+2026-12-18 12:28:29 eval-1234-ordinary GPU 6
+done eval-1234-ordinary EVAL PASS 1234 ordinary 21120
+2026-12-18 12:29:27 eval-1234-initial GPU 6
+done eval-1234-initial EVAL PASS 1234 initial 21120
+2026-12-18 12:30:25 eval-1234-hold GPU 6
+done eval-1234-hold EVAL PASS 1234 hold 21120
+2026-12-18 12:31:26 eval-1234-semantic GPU 6
+done eval-1234-semantic EVAL PASS 1234 semantic 21120
+PASS 9 train 12 eval 13056 cases 384 288

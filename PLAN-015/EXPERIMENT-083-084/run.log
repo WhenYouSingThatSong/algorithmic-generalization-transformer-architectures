@@ -1,0 +1,141 @@
+cap 2026-12-17T10:05:31+08:00 2026-12-17T10:10:02+08:00 0
+sparse [0, 3812] [  0   9 180]
+BF-42-sparse 14180 2.81
+depth20 [44, 60120] [ 3  4 18]
+BF-42-depth20 1815 16.22
+sparse [0, 3812] [  0  24 152]
+BF-1234-sparse 9455 18.8
+depth20 [8, 60120] [ 0 34  4]
+BF-1234-depth20 837 29.5
+sparse [1, 3812] [  1  37 166]
+BF-7-sparse 13614 32.13
+depth20 [10, 60120] [ 1  0 27]
+BF-7-depth20 707 42.87
+sparse [0, 3812] [  0   0 103]
+BF-2024-sparse 6577 45.35
+depth20 [13, 60120] [  0  12 108]
+BF-2024-depth20 5110 55.69
+sparse [1, 3812] [  0   0 137]
+BF-2025-sparse 9636 58.17
+depth20 [4, 60120] [1 1 0]
+BF-2025-depth20 103 68.48
+sparse [0, 3812] [  0  11 137]
+BF-2026-sparse 9187 70.97
+depth20 [10, 60120] [  1   5 144]
+BF-2026-depth20 6731 81.03
+sparse [0, 3812] [  0  28 141]
+BF-7777-sparse 10462 83.47
+depth20 [14, 60120] [ 2  4 25]
+BF-7777-depth20 1810 93.2
+[tokenizers] tokenizer_n_vars not set; legacy fallback n_vars=128 (VARIABLE vocab=129). Set tokenizer_n_vars explicitly for full-pool-renamed data.
+ckpt loaded on cpu
+Loaded model from checkpoint: tmp/runs/oldC0-resume-150ep/checkpoints/Nodes32-ADD - L4H16D384_DeBERTa-seed-42 - 2026-11-14-02:35:10/epoch=143-val_loss=0.0000.ckpt
+DAG-42-32-4-8 0 3.2
+DAG-42-32-10-8 0 3.78
+DAG-42-64-4-8 0 5.39
+DAG-42-64-10-8 0 7.1
+DAG-42-128-4-8 0 16.32
+DAG-42-128-10-8 0 26.04
+DAG-42-32-4-9 0 26.59
+DAG-42-32-10-9 0 27.19
+DAG-42-64-4-9 0 28.81
+DAG-42-64-10-9 0 30.73
+DAG-42-128-4-9 0 38.59
+DAG-42-128-10-9 0 47.98
+DAG-42-32-4-10 0 48.36
+DAG-42-32-10-10 0 48.82
+DAG-42-64-4-10 0 50.12
+DAG-42-64-10-10 0 51.45
+DAG-42-128-4-10 0 59.14
+DAG-42-128-10-10 0 67.37
+DAG-42-32-4-11 0 67.77
+DAG-42-32-10-11 0 68.24
+DAG-42-64-4-11 0 69.38
+DAG-42-64-10-11 0 71.21
+DAG-42-128-4-11 0 78.6
+DAG-42-128-10-11 0 87.78
+[tokenizers] tokenizer_n_vars not set; legacy fallback n_vars=128 (VARIABLE vocab=129). Set tokenizer_n_vars explicitly for full-pool-renamed data.
+ckpt loaded on cpu
+Loaded model from checkpoint: tmp/runs/oldC0-resume-150ep/checkpoints/Nodes32-ADD - L4H16D384_DeBERTa-seed-1234 - 2026-11-14-02:38:10/epoch=143-val_loss=0.0000.ckpt
+DAG-1234-32-4-8 0 88.36
+DAG-1234-32-10-8 0 88.84
+DAG-1234-64-4-8 0 90.18
+DAG-1234-64-10-8 0 91.54
+DAG-1234-128-4-8 0 99.9
+DAG-1234-128-10-8 0 109.29
+DAG-1234-32-4-9 0 109.71
+DAG-1234-32-10-9 0 110.2
+DAG-1234-64-4-9 0 111.58
+DAG-1234-64-10-9 0 113.33
+DAG-1234-128-4-9 0 120.51
+DAG-1234-128-10-9 0 129.74
+DAG-1234-32-4-10 0 130.13
+DAG-1234-32-10-10 0 130.61
+DAG-1234-64-4-10 0 131.9
+DAG-1234-64-10-10 0 133.18
+DAG-1234-128-4-10 0 141.12
+DAG-1234-128-10-10 0 149.93
+DAG-1234-32-4-11 0 150.34
+DAG-1234-32-10-11 0 150.83
+DAG-1234-64-4-11 0 152.08
+DAG-1234-64-10-11 0 153.89
+DAG-1234-128-4-11 0 161.23
+DAG-1234-128-10-11 0 170.39
+
+graph 2026-12-17T10:10:08+08:00 2026-12-17T10:10:56+08:00 0
+DAG 42 41
+DAG 1234 160
+sparse 42 360
+sparse 1234 284
+sparse 7 286
+sparse 2024 152
+sparse 2025 280
+sparse 2026 298
+sparse 7777 185
+depth20 42 298
+depth20 1234 248
+depth20 7 154
+depth20 2024 567
+depth20 2025 218
+depth20 2026 309
+depth20 7777 365
+sources.csv 124 1011e3f620c5c5390d11110e0fe02f0b7e39516cf6d9a2aad049b68d570ec7c0
+replica.csv 110 2209a1311c6202eadac95975b2ae10eca94feb695e77cf3ea2254a044149f81e
+advance.csv 60 3ef121809f005cacddef0ebcd5ad26ac69994a8843d0ddd5a5907515f410918b
+events.csv 4205 5bf9aa12e6a573271b97bc57a7cf9acd62c342bbc8d3c85acbb44659c521312e
+episodes.csv 128 e38aee1d403375901b2609cb40dcd5dcbfadd3e33e85c87ac81bedfd102f538b
+
+
+held 2026-12-17T10:15:07+08:00 2026-12-17T10:15:17+08:00 0
+sources.csv 14 a4034012c0ca0f92688bc2718aa6f3201ae5317cae2d95de0c3d46cf86b47874
+held.csv 28 2ea19e56110f955e301996f83f77525c4ba6fc59ba40d5f397f512064ef4c105
+
+
+seq 2026-12-17T10:11:05+08:00 2026-12-17T10:11:53+08:00 0
+KG 17
+KG 18
+KG 19
+FSC 17
+FSC 18
+FSC 19
+Poly 17
+Poly 18
+Poly 19
+sources.csv 36 b49b98cef5eb6016dbf804836c92eac99b4a88d5a6a8744232aab2814009bfa7
+transfer.csv 1440 4c92637acf2cb27fdb8091dda00a78361243e904688328f44a6090acabdf272e
+pairs.csv 12076 150135320a653a196d5849bb0918cbc035c5b120a11346bb72abe9890979b521
+swap.csv 270 7e7636102cd2dc81093a9bf2fdda68632f51139c06a0fcfe0920a82c94c8bb33
+
+
+prefix 2026-12-17T10:13:17+08:00 2026-12-17T10:14:49+08:00 0
+KG 17
+KG 18
+KG 19
+FSC 17
+FSC 18
+FSC 19
+Poly 17
+Poly 18
+Poly 19
+sources.csv 18 01e7165475c9f83c53aff486ee9d681d3cc0cb77651e36c9422a39651b14fe11
+prefix.csv 360 e050a833cf21fb56817b39e57bd12619bba19f8690d2871de1c070fffa400c2e

@@ -1,0 +1,79 @@
+2026-12-19T12:59:02+08:00 – 2026-12-19T13:04:02+08:00 exit_code=0
+test_id 2 31
+test_id 3 21
+sparse 2 29
+sparse 3 25
+C 7
+C 42
+C 1234
+C 2024
+C 2025
+C 2026
+C 7777
+C historical replay verified
+TF-C 7
+TF-C 42
+TF-C 1234
+TF-C 2024
+TF-C 2025
+TF-C 2026
+TF-C 7777
+D1 7
+D1 42
+D1 1234
+D1 2024
+D1 2025
+D1 2026
+D1 7777
+D2 7
+D2 42
+D2 1234
+D2 2024
+D2 2025
+D2 2026
+D2 7777
+D3 7
+D3 42
+D3 1234
+D3 2024
+D3 2025
+D3 2026
+D3 7777
+weights 35 0fb53eb67ebad30c4bf58cec2a797e426558ff6f0d59fe8fc8e85fa960b817ef
+updates 19092 855d429515d90f3ff5f2efcf9d0e91cb53ec932252ce0c85ef3fab168d272358
+normal 70 cebb7cbd1317d55e8f43b5e8ff1309c4c818ce2f53e79c2e9aa7ece85ce63cff
+events 7420 dccb5769105e85e7b37738149bc3e70bed9fffc576686d465d8608a8e4736a5b
+
+
+summary: task arm N right follow keep reverse other up_both both2 follow_up follow_up_both2 margin_pos margin_neg median_change
+2026-12-19T13:04:18+08:00 – 2026-12-19T13:04:19+08:00 exit_code=0
+test_id2 C 434 0 434 0 0 0 433 433 433 433 433 1 2.18105841
+test_id2 TF-C 434 1 431 2 0 0 431 404 428 401 425 9 1.03821659
+test_id2 D1 434 432 2 0 0 0 434 434 2 2 434 0 11.08949232
+test_id2 D2 434 0 434 0 0 0 434 434 434 434 433 1 2.55778074
+test_id2 D3 434 93 341 0 0 0 434 434 341 341 434 0 5.80446482
+sparse2 C 206 0 205 1 0 0 205 205 204 204 204 2 2.37065744
+sparse2 TF-C 206 2 204 0 0 0 203 194 201 192 198 8 0.98072863
+sparse2 D1 206 205 0 0 0 1 205 206 0 0 206 0 10.76570559
+sparse2 D2 206 0 206 0 0 0 206 206 206 206 206 0 2.64999342
+sparse2 D3 206 33 173 0 0 0 206 206 173 173 206 0 5.51898098
+test_id3 C 294 0 294 0 0 0 0 0 0 0 0 0 0.0
+test_id3 TF-C 294 0 294 0 0 0 0 9 0 0 0 0 0.0
+test_id3 D1 294 0 0 294 0 0 293 293 0 0 0 0 0.0
+test_id3 D2 294 0 294 0 0 0 0 0 0 0 0 0 0.0
+test_id3 D3 294 0 239 55 0 0 68 125 64 64 0 0 0.0
+sparse3 C 190 0 189 1 0 0 1 2 1 1 0 0 0.0
+sparse3 TF-C 190 0 190 0 0 0 0 6 0 0 0 0 0.0
+sparse3 D1 190 0 0 190 0 0 188 189 0 0 0 0 0.0
+sparse3 D2 190 0 190 0 0 0 0 1 0 0 0 0 0.0
+sparse3 D3 190 0 164 26 0 0 49 85 47 47 0 0 0.0
+normal test_id C 2604 2604 0
+normal test_id TF-C 2604 2604 0
+normal test_id D1 2604 2604 0
+normal test_id D2 2604 2604 0
+normal test_id D3 2604 2604 0
+normal sparse C 1183 1183 0
+normal sparse TF-C 1183 1183 0
+normal sparse D1 1183 1181 0
+normal sparse D2 1183 1183 0
+normal sparse D3 1183 1180 0

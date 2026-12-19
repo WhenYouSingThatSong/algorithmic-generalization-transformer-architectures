@@ -1,0 +1,30 @@
+{
+  "commit": "4a4dde98f32b06c2c3baa70e922bbf94d8b58bc0",
+  "models": {
+    "initial": "40babb206b1393d0892b047202b9d6469cd140c82f3ba82c96a466fa3c76e780",
+    "hold": "24f6b0715cb5d76775a9c93fd4a466b75b69d5c7e949f8d681d9062d79dc3aee",
+    "noise": "cdf398a7ff407a60fc9a7548cc651df1b420daf3a3626871cc9c14616da4cf9a",
+    "semantic": "559fed2b0665164671e0176ee5b7ec1fde5682b328741d73fe78d8aa758fd9be"
+  },
+  "gpu": "NVIDIA H100 80GB HBM3",
+  "torch": "2.6.0+cu124",
+  "cuda": "12.4",
+  "batch": 12,
+  "seed": 2026,
+  "files": {
+    "equal_values.py": "d813c16d59bf6a5559f8364f7db357664096298a957c900d5900f9cd2f17c076",
+    "frozen_dag.py": "d42f2d9cba7e6e7d1aaa9ab226b8e3560a614644a4fc47a7a4d0f34a678d9e84",
+    "delayed_use.py": "11620fa6480d8eec443ee6861c9c9936ae63f6d2f5ba49fbee4da407bf7af485",
+    "equal_values.csv": "dae0682c3bc2703f288ba260b334fc8b59ab2340fb7edf56352a7a9dc39a0b27",
+    "structure.csv": "ab6a03be2174f855c5b4effc28101c7c928ff6afe0c8cdf7b66be90cfcd510e8"
+  },
+  "config": "C0-M4-Nodes32-ADD-L4H16D384-DeBERTa",
+  "precision": "medium",
+  "traces": {
+    "initial": "d5a1ed8ef957ff8003a323eb863186c38b04558740866c84a07dde241f0cf48d",
+    "hold": "38536b6483533c1144360f7305d581c974fe3df21a729bae4454377e8740addc",
+    "noise": "61583e4374f952c1c4e9b60861e92a3b3ef2bc97a1090e9e1f3540b8cf5da714",
+    "semantic": "6d1216745fe799f3a557574915a5c7dafe1ecc9b26fc8e87887c41d326699470"
+  },
+  "seconds": 704.0339803695679
+}
