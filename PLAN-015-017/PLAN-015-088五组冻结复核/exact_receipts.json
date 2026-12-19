@@ -1,0 +1,26 @@
+{
+  "exact_normal.csv": {
+    "sha256": "6fa851b29e446600977b3c37e292f27b41e2eae34ec0434dc5a16a6724fdcb06",
+    "rows": 715
+  },
+  "exact_pair.csv": {
+    "sha256": "5f3f2ec48060c8cb9b5859f476b8ba8a0cb60ee956e7177d22687ecdd656d90b",
+    "rows": 480
+  },
+  "exact_sides.csv": {
+    "sha256": "6ca34c33a4cc853c44784a0b0aad7a5c26e5a3668c756df6dd60582fb96288fd",
+    "rows": 605
+  },
+  "examples.csv": {
+    "sha256": "97d93975d4bdcb4e2f21711cab9406a3988fa659b303b491bb23daf71ab5d67a",
+    "rows": 340
+  },
+  "mixed.csv": {
+    "sha256": "0671932d6b653938653b7cc07bb7acb815808318df402a23c26768c6e4d0d1bb",
+    "rows": 14840
+  },
+  "progress.csv": {
+    "sha256": "a00beeb220f66bf4f195c829da2496841e119ea6ed1837481794c67ff5f238ed",
+    "rows": 248920
+  }
+}

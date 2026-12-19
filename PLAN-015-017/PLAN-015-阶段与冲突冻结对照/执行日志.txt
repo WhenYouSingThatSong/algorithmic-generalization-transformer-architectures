@@ -1,0 +1,120 @@
+census sites.py 2026-12-19T13:38:44+08:00 2026-12-19T13:38:46+08:00 exit=0
+test_id stimuli (118, 25) down (54, 16) distinct (18, 11) timing (36, 18) first (12, 12)
+sparse stimuli (52, 17) down (6, 4) distinct (2, 2) timing (31, 14) first (9, 9)
+active_sites 170 14d3cec8af6d6095f4fcb94f0bf7205fcfb46050dd0a86a7919bffcd99ea92f0
+timing_sites 67 bd71b6e190835bc912ca847805bbf1f32d97508926b42a8a85ee000c1745ff47
+
+
+timerun run.py 2026-12-19T13:40:00+08:00 2026-12-19T13:43:24+08:00 exit=0
+test_id stimuli (118, 25) down (54, 16) distinct (18, 11) timing (36, 18) first (12, 12)
+sparse stimuli (52, 17) down (6, 4) distinct (2, 2) timing (31, 14) first (9, 9)
+active_sites 170 14d3cec8af6d6095f4fcb94f0bf7205fcfb46050dd0a86a7919bffcd99ea92f0
+timing_sites 67 bd71b6e190835bc912ca847805bbf1f32d97508926b42a8a85ee000c1745ff47
+C 7
+C 42
+C 1234
+C 2024
+C 2025
+C 2026
+C 7777
+D1 7
+D1 42
+D1 1234
+D1 2024
+D1 2025
+D1 2026
+D1 7777
+D2 7
+D2 42
+D2 1234
+D2 2024
+D2 2025
+D2 2026
+D2 7777
+D3 7
+D3 42
+D3 1234
+D3 2024
+D3 2025
+D3 2026
+D3 7777
+weights 28 5de8dda50fdcfc0b41299b7ca71f638c493e4f8fcea88f7ae37eafa12c14cb38
+active 14280 b8f3d89246c7efcd73bff9352d95a94f129de562460d6acc53e86c5267f9e9c2
+timing 15008 f520973ac2a9afea8f26bb3dd5a242f79a38202345534b8b113db0197195fe16
+
+
+timingAudit audit.py 2026-12-19T13:43:31+08:00 2026-12-19T13:43:32+08:00 exit=0
+A test_id C 126 11 0 126 0 0 0 126
+A test_id D1 126 11 34 92 0 0 0 126
+A test_id D2 126 11 0 126 0 0 0 126
+A test_id D3 126 11 11 115 0 0 0 126
+A sparse C 14 2 0 14 0 0 0 14
+A sparse D1 14 2 7 7 0 0 0 14
+A sparse D2 14 2 0 14 0 0 0 14
+A sparse D3 14 2 7 7 0 0 0 14
+B test_id C 504 18 0 0 0 0
+B test_id D1 504 18 500 501 2 1
+B test_id D2 504 18 0 0 0 0
+B test_id D3 504 18 128 131 30 27
+B sparse C 126 9 0 1 1 0
+B sparse D1 126 9 121 122 2 1
+B sparse D2 126 9 0 0 0 0
+B sparse D3 126 9 19 19 6 6
+
+
+breakResult breakdown.py 2026-12-19T13:47:13+08:00 2026-12-19T13:47:13+08:00 exit=0
+test_id C down=0 changed one, all: 336 16 0 336 182 0 three distinct: 154 10 0 154 0 0
+test_id C down=1 changed one, all: 350 15 6 344 112 70 three distinct: 168 13 6 162 0 0
+test_id D1 down=0 changed one, all: 336 16 250 86 65 250 three distinct: 154 10 133 21 0 133
+D1 two also one/old/neither: 65 0 0
+test_id D1 down=1 changed one, all: 350 15 150 195 54 48 three distinct: 168 13 65 100 7 0
+D1 two also one/old/neither: 47 0 7
+test_id D2 down=0 changed one, all: 336 16 0 336 182 0 three distinct: 154 10 0 154 0 0
+test_id D2 down=1 changed one, all: 350 15 1 349 111 70 three distinct: 168 13 0 168 0 0
+test_id D3 down=0 changed one, all: 336 16 40 296 167 40 three distinct: 154 10 25 129 0 25
+test_id D3 down=1 changed one, all: 350 15 86 263 80 62 three distinct: 168 13 39 128 7 0
+sparse C down=0 changed one, all: 180 12 0 180 83 0 three distinct: 97 8 0 97 0 0
+sparse C down=1 changed one, all: 39 4 1 38 11 13 three distinct: 14 2 0 14 0 0
+sparse D1 down=0 changed one, all: 180 12 127 52 27 127 three distinct: 97 8 71 25 0 71
+D1 two also one/old/neither: 27 0 0
+sparse D1 down=1 changed one, all: 39 4 22 17 7 3 three distinct: 14 2 7 7 0 0
+D1 two also one/old/neither: 7 0 0
+sparse D2 down=0 changed one, all: 180 12 0 180 83 0 three distinct: 97 8 0 97 0 0
+sparse D2 down=1 changed one, all: 39 4 0 39 12 13 three distinct: 14 2 0 14 0 0
+sparse D3 down=0 changed one, all: 180 12 26 154 72 26 three distinct: 97 8 15 82 0 15
+sparse D3 down=1 changed one, all: 39 4 21 18 7 4 three distinct: 14 2 7 7 0 0
+test_id early t distribution Counter({'4': 266, '3': 98, '5': 98, '6': 28, '2': 14}) late Counter({'9': 196, '8': 168, '10': 112, '7': 28})
+test_id at least two effective global updates remaining [(238, 238, 238)]
+test_id events either changed [('7', '3000111', '0', '13', '1', '0'), ('2024', '3000101', '1', '0', '0', '1'), ('2026', '3000105', '1', '0', '0', '1')]
+test_id signatures Counter({('1', '1'): 499, ('0', '0'): 2, ('0', '1'): 2, ('1', '0'): 1})
+test_id D1 switches by t [('2', 14, 14), ('3', 98, 98), ('4', 266, 262), ('5', 98, 98), ('6', 28, 28)]
+sparse early t distribution Counter({'3': 50, '5': 46, '4': 30}) late Counter({'9': 60, '7': 50, '8': 16})
+sparse at least two effective global updates remaining [(0, 0, 0)]
+sparse events either changed [('1234', '8000101', '1', '15', '0', '1'), ('2025', '8000101', '1', '15', '1', '0'), ('7777', '8000099', '0', '6', '0', '1')]
+sparse signatures Counter({('1', '1'): 120, ('0', '0'): 3, ('0', '1'): 2, ('1', '0'): 1})
+sparse D1 switches by t [('3', 50, 50), ('4', 30, 27), ('5', 46, 44)]
+
+
+extraresult check_combinations.py (inline) 2026-12-19T13:45:28+08:00 2026-12-19T13:45:28+08:00 exit=0
+two matched:
+{'arm': 'D1', 'seed': '7', 'task': 'test_id', 'gid': '3000100', 't': '2', 'H': '6', 'v': '10', 'u': '7', 'sign': '1', 'same': '5', 'wrong': '13', 'O': '77', 'truth': '75', 'two': '74', 'bad1': '76', 'bad2': '75', 'down': '1', 'unique': '1', 'moves': '1', 'logical': '0', 'case': 'wrong', 'ok': '1', 'B1': '76', 'B2': '75', 'donor': '13', 'du': '72', 'dd': '73', 'M': '75', 'M2': '74', 'u1': '72', 'u2': '72', 'goal_u': '72', 'goal_u2': '72', 'other_kids': '2', 'new_wrong': '0', 'donor_h': '6.1266332', 'delta_h': '4.4944472', 'log1': '16.646597', 'log2': '20.961321', 'logtrue': '20.961321'}
+test_id 0 B2 = target 0 B2 changed 0
+sign 1 n 140 target 130
+sign -1 n 14 target 3
+correct/seed Counter({'42': 21, '7': 20, '2025': 20, '2026': 19, '7777': 19, '1234': 18, '2024': 16})
+one example {'gid': '3000096', 't': '2', 'v': '2', 'sign': '1', 'O': '55', 'truth': '55', 'B1': '56', 'B2': '54', 'M': '55', 'M2': '54'}
+test_id 1 B2 = target 14 B2 changed 42
+sign 1 n 77 target 9
+sign -1 n 91 target 56
+correct/seed Counter({'7': 10, '42': 10, '1234': 10, '2026': 10, '7777': 9, '2024': 8, '2025': 8})
+one example {'gid': '3000097', 't': '3', 'v': '18', 'sign': '-1', 'O': '118', 'truth': '117', 'B1': '116', 'B2': '115', 'M': '117', 'M2': '115'}
+sparse 0 B2 = target 0 B2 changed 7
+sign 1 n 49 target 47
+sign -1 n 48 target 24
+correct/seed Counter({'2025': 11, '7777': 11, '7': 10, '42': 10, '1234': 10, '2026': 10, '2024': 9})
+one example {'gid': '8000110', 't': '2', 'v': '2', 'sign': '1', 'O': '34', 'truth': '34', 'B1': '35', 'B2': '32', 'M': '34', 'M2': '32'}
+sparse 1 B2 = target 0 B2 changed 0
+sign 1 n 0 target 0
+sign -1 n 14 target 7
+correct/seed Counter({'7': 1, '42': 1, '1234': 1, '2024': 1, '2025': 1, '2026': 1, '7777': 1})
+one example {'gid': '8000108', 't': '2', 'v': '20', 'sign': '-1', 'O': '97', 'truth': '96', 'B1': '95', 'B2': '94', 'M': '96', 'M2': '94'}

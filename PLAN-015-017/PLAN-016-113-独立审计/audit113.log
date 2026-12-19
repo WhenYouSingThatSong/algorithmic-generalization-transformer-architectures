@@ -1,0 +1,52 @@
+revision c4950cd13c6d65fe166713e9f5b3a0ecd0fd7db0
+torch 2.7.1+cu128 numpy 2.2.6
+old evaluation hashes 37 mismatches []
+--- stage1_train
++++ fit113.py
+@@ -75,8 +75,8 @@
+         for t, out in enumerate(trace, start=1):
+             if transfers is not None:
+                 transfers.observe(t, out)
+-            # The exact same unmodified round target and masks for C and D.
+-            yield round_loss(out, batch.inputs, batch.target(t))
++            # D2/D3 use original labels and a reference mask.
++            yield (transfers.loss(t, out, batch.inputs, batch.target(t)) if transfers is not None else round_loss(out, batch.inputs, batch.target(t)))
+ 
+     loss = sum(losses()) / rounds
+     loss.backward()
+@@ -249,7 +249,7 @@
+                     continue
+                 global_step += 1
+                 prob = 1. if tf_only else teacher_probability(global_step, teacher_forcing_steps)
+-                diagnostics = {}
++                diagnostics = dict(H=batch.depth.tolist(), ids=batch.seeds.tolist())
+                 slack = slack_rng.randint(2, 6)
+                 update_lr = optimizer.param_groups[0]["lr"]
+                 loss, norm = train_update(model, batch.to(device), optimizer, scheduler, slack,
+
+compiled 9 files + generated training script
+PASS simulated pause, absent and mismatched receipt
+stage1_train b07f0b9da
+stage1_data 50735915d
+stage1_model a569f832f
+stage2_transfer 223c8bf6d
+stage2_sites dbfb1056e
+train hash: 22b16bdbf40534185feac85dd2e32aa3de2c86ba36fc9635389553abd0b9d07e
+PASS Counter({'D2_pred': 5833, 'D2_dist': 5533, 'hold': 4356, 'D3_all': 4356, 'parent_only': 2307, 'dist_only': 2007, 'events': 1831, 'hold_with_same_parents': 1348, 'active': 924, 'stable': 907, 'D3_no_mask': 827, 'round_loss_and_grad': 672, 'revised': 653, 'new': 498, 'D2_no_mask': 392, 1: 321, -2: 321, -5: 304, 5: 300, 2: 298, -1: 287, 'batches': 224, 'target_return': 26, 'D2_reach': 0})
+D1 log comparison, historical step 1876
+7 8 matched
+42 8 matched
+1234 5 matched
+2024 7 matched
+2025 7 matched
+2026 9 matched
+7777 7 matched
+total 51
+CPU only, fixed random untrained weights
+2 D-cls 8 None []
+2 D2-cls 8 [0, 32, 33] [2, 3, 4, 5, 6, 7, 8, 9, 10]
+2 D3-cls 8 [19, 19, 19] [7, 8, 9, 10]
+6 D-cls 9 None []
+6 D2-cls 9 [0, 36, 36] [2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14]
+6 D3-cls 9 [23, 23, 23] [8, 9, 10, 12, 13, 14]
+PASS hook routing, copy gradients and identical outputs at fixed weights
