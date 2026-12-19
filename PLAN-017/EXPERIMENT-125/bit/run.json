@@ -1,0 +1,46 @@
+{
+  "task": "bit",
+  "seed": 17,
+  "torch": "2.6.0+cu124",
+  "cpu_threads": 2,
+  "steps": 1000,
+  "examples_rounds": 768512,
+  "parameters": 42498,
+  "checks": {
+    "train-16-None-None-None": "76e9e4d8bc5a00d010d250ab22441c06ca3637b339dd8a401019035ac7c1f93c",
+    "train-32-None-None-None": "9a388f2eb5033ba2dfceb3842ef4c67102e02b905ac206a14ce1e1882d0b8f7e",
+    "val-16-None-None-None": "6bfaf9c598666775758f77a4782179accc6e5c7ea38f31f7c3777a5f21bd05ca",
+    "val-32-None-None-None": "695da24f27e1f73b8af311decdf665b9facc814e9b846ae284f6cdbf88b9db15",
+    "test-32-0-0-flip": "71477c8695b16006e4708ee2b9104c7e64feba6181d577961b4aded0c54758ef",
+    "test-32-4-0-flip": "0a107b70c3ce54f251b019999130999fc8a2d59e3646d7fef824e614f042fc68",
+    "test-32-12-0-flip": "177336f7acec7b00a59939a3cf02973c3ba316143d255c9494baea68435aaa08",
+    "test-32-28-0-flip": "f2d22426dd0b73e102f42e6636c4f38fbb26ab1345fae4c577ab708da0472117",
+    "test-64-0-0-flip": "81bf5531f1d380cc60c68a080acf60ff203254119cf5b5c882c8d220fcfbfa6e",
+    "test-64-4-0-flip": "8e07a01231369b8e3eaba3b0b49ea469e76602602cb0303a7ecdf995d76e23ef",
+    "test-64-12-0-flip": "74fdf12c6384a2d1eaca793d3a65a1103be379d8b494d0c70ec81cd797884f5b",
+    "test-64-28-0-flip": "18551eb0e3e8092e9142e26a864aad99e0554b6f45193267f33baaaf206647a8",
+    "test-64-60-0-flip": "6425966b6c9d3a49056f0201d59f5caca03e36725cc249bd7691a4e770b7cf35",
+    "test-128-0-0-flip": "b980fd9680c45a8e430342206176d98ea6b5ae4d42f8291bf9a0c8ea2074209f",
+    "test-128-4-0-flip": "33e4f4ca61e244c6bd5f363d48a674798c5a16fe3d1a1d01de0e45d552a68306",
+    "test-128-12-0-flip": "e32c99ccf4214b87a2fe21bbe9f925221ce6a2f91784e0bb2b13f522832ce80b",
+    "test-128-28-0-flip": "5802f731c65a672a71c1c642506a379814a35dc326f6b6f5847f475685cfe190",
+    "test-128-60-0-flip": "cf03cc82f6964d79ce1f6f6777b0b383d5ed3c6e131233ad38c9f93576f81527",
+    "test-64-12-0-same": "261893c8f5311aff77402c94489d67d8d1f75b5c9dda2c20a81fcd0345173070",
+    "test-64-12-0-older": "1d4a73045fe74f1bf2d911cb863a6dcbfb9f5b60582a29421a4416b3dbc7a5b8",
+    "test-64-12-0-agree": "1088b90747babca80c0e28423f60e59544ed3f682587ef8706b2fbc04ee6662f",
+    "test-64-12-0-oppose": "443b1f9bd42ffa43eb5579d78171b44e7f1a32377b98498cbc78ff6c53a4e26f",
+    "test-64-12-0-reset": "b5e4eb5b4ac0c4c6d598b7198eb587b850db817e39904681c7d4e31ec6a2e63b"
+  },
+  "rejects": {
+    "train-16-None-None-None": 16,
+    "val-16-None-None-None": 2
+  },
+  "seconds": 30.155466318130493,
+  "files": {
+    "last.pt": "8aa9e0bde20d3773abf5b5eb790af298374f22a6fabe9381e598a49a38c106da",
+    "steps.csv": "e63ab850c99b75448993979a1fb720a62ef84b738c61619756cb11811bfaa0b7",
+    "scores.csv": "5b15cd9f592a3965c55776fb78bd69212b829671c118b236aab9dbf674daf928",
+    "tasks.py": "8c6611788ee4ff9218047a51db9cc27926aaf2a31fddfb6da90a563495776c67",
+    "online.py": "3228599bde83718782a294386dde4369a6bddcfcce3fd95f361dabbe5a63c541"
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "source": {
+    "17": "d33c8239fb44d478a279d3ce891f0eea3908a20f0087d07623d84fe1014292ef",
+    "18": "7a966cdbc0120a4979f3747ec8a7da9dbaea9c2a812502a03cb85845c065db18",
+    "19": "e40d84c0a9d4b30f058966e8ca7fba2707b5591024f6a1deff81710dcfce7bff"
+  },
+  "script": "264cbaeddc9f90ddd5bc6c16ccf453a9c4e2a89b569243f229861014628ea675",
+  "torch": "2.6.0+cu124",
+  "precision": "highest",
+  "device": "NVIDIA H100 80GB HBM3",
+  "train": 17120000,
+  "eval": 17130000,
+  "lengths": [
+    12,
+    20,
+    24,
+    28,
+    32,
+    36,
+    48
+  ],
+  "steps": 1000,
+  "batch": 64,
+  "max_lr": 1e-05,
+  "runs": [
+    {
+      "seed": 17,
+      "arm": "normal",
+      "train_hash": "ae667eca5cc4724d10eff895ac30e32fb6cf7dd213b8ed04b910334de8d87fbd",
+      "weights": "bb351ed2544f3a8c8cb89ec63edcd4ce3df92df4d86505ae88f5f11c4e9a5f08",
+      "seconds": 34.66578280180693
+    },
+    {
+      "seed": 17,
+      "arm": "hold",
+      "train_hash": "ae667eca5cc4724d10eff895ac30e32fb6cf7dd213b8ed04b910334de8d87fbd",
+      "weights": "af56becc18703f62053ff1b572279117ee89b5bc7c7f8bfba4fddecbdff6e1a8",
+      "seconds": 32.89053104445338
+    },
+    {
+      "seed": 18,
+      "arm": "normal",
+      "train_hash": "efd1cb7b4dfdbc7b56c23659a736db9a99830a9b98a6520e025ef62fce66e6f6",
+      "weights": "fac0640e89cbfd253c71729a4f76bb715873801345d5388edb63cf60e8ebd062",
+      "seconds": 32.66064912825823
+    },
+    {
+      "seed": 18,
+      "arm": "hold",
+      "train_hash": "efd1cb7b4dfdbc7b56c23659a736db9a99830a9b98a6520e025ef62fce66e6f6",
+      "weights": "1e0c1ce7bc1c0b41d1d5ebe05c4a10c82e725b8bff49ba440a04088f597c19b7",
+      "seconds": 32.98847961425781
+    },
+    {
+      "seed": 19,
+      "arm": "normal",
+      "train_hash": "0938afae7e42a36db01cbcdb6a894b0d11c7b26bda9aa545768985aaa302be44",
+      "weights": "cfdc8c1e26b2c928f110ddd02f830e21f9c63594438172a1529cf133e0168628",
+      "seconds": 33.74531174823642
+    },
+    {
+      "seed": 19,
+      "arm": "hold",
+      "train_hash": "0938afae7e42a36db01cbcdb6a894b0d11c7b26bda9aa545768985aaa302be44",
+      "weights": "ba95f7d8508c7fc24d5e1b65d4b25e040579246eb577fcc44bf609403e26a54e",
+      "seconds": 37.63307788595557
+    }
+  ],
+  "seconds": 212.80667691491544,
+  "summary": "da96d02ec23fbf22721f81907fd1a2936ffc980094f12d335246945b8714427c"
+}
