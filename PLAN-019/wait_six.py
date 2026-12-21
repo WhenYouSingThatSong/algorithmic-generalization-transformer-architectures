@@ -1,4 +1,4 @@
-"""Linux only. Wait for idle H100s; run PLAN-019 first six once, never resume."""
+"""Linux only. Wait for idle H100s; run one PLAN-019 batch once, never resume."""
 import argparse
 import concurrent.futures as futures
 import csv
@@ -18,6 +18,17 @@ POLL = 45
 LIMIT = 3
 ORDER = ("F1-17", "F3-17", "F5-17", "F7-17", "F1-18", "F1-19")
 assert sorted(ORDER) == sorted(CASES)
+
+
+def remaining_order():
+    from protocol import REMAINING
+    order = ("F2-17", "F4-17", "F6-17", "F8-17", "F2-18", "F2-19")
+    order += tuple(f"F{i}-{s}" for s in (18,19) for i in range(3,9))
+    order += tuple(f"{g}-{s}" for s in (17,18,19)
+                   for g in ("F10","F11","F13","F9","F12","P1","K1"))
+    if len(order)!=39 or sorted(order)!=sorted(REMAINING) or set(order)&set(CASES):
+        raise ValueError("Unexpected PLAN-019 queue")
+    return order
 
 
 def now():
@@ -45,6 +56,13 @@ def idle():
 
 def run_case(root, case, uuid, index, lease):
     with lease:
+        more = case not in CASES
+        if more:
+            import remaining
+            from review import verified
+            check, expected = remaining.sources, remaining.SOURCES
+        else:
+            check, expected = source_hashes, SOURCES
         folder = root/case
         folder.mkdir()
         status = folder/"state.json"
@@ -53,7 +71,7 @@ def run_case(root, case, uuid, index, lease):
                    OMP_NUM_THREADS="2", MKL_NUM_THREADS="2", OPENBLAS_NUM_THREADS="1")
         common = dict(case=case, gpu=index, uuid=uuid, started=now())
         def execute(name, script, *args):
-            if source_hashes()!=SOURCES:
+            if check()!=expected:
                 raise RuntimeError("Source changed")
             with (folder/f"{name}.log").open("x") as log:
                 with subprocess.Popen([sys.executable,"-u",str(HERE/script),*map(str,args)],
@@ -63,13 +81,27 @@ def run_case(root, case, uuid, index, lease):
                     if code:
                         raise RuntimeError(f"{case}/{name} exited {code}")
         try:
-            execute("training", "first_six.py", "train", "--case", case, "--out", train)
+            execute("training", "remaining.py" if more else "first_six.py",
+                    "train", "--case", case, "--out", train)
+            if more:
+                done = json.loads((train/"done.json").read_text())
+                if done != dict(case=case, updates=SAVES[-1], final=digest(train/f"step-{SAVES[-1]}.pt")):
+                    raise RuntimeError("Unexpected training result")
             execute("audit", "review.py", "windows", train, "--csv", folder/"windows.csv")
             checkpoints = {}
             for step in SAVES:
                 cp = train/f"step-{step}.pt"
                 out = folder/f"dev-{step}"
-                execute(f"freeze-{step}", "frozen.py", "--case",case,"--checkpoint",cp,"--out",out)
+                args = ("--case",case,"--checkpoint",cp,"--out",out)
+                if more:
+                    execute(f"freeze-{step}", "measure.py", "validation", *args)
+                    meta = verified(out)
+                    if (meta["spec"]["case"]!=case or meta["split"]!="validation"
+                            or meta["step"]!=step or meta["checkpoint"]!=digest(cp)):
+                        raise RuntimeError("Unexpected validation result")
+                    checkpoints[step] = meta["checkpoint"]
+                    continue
+                execute(f"freeze-{step}", "frozen.py", *args)
                 meta = json.loads((out/"manifest.json").read_text())
                 if meta["step"]!=step or meta["checkpoint"]!=digest(cp):
                     raise RuntimeError("Unexpected checkpoint")
@@ -83,14 +115,20 @@ def run_case(root, case, uuid, index, lease):
             raise
 
 
-def dispatch(root):
+def dispatch(root, *, remaining_batch=False):
     if os.environ.get("CUDA_VISIBLE_DEVICES") is not None:
         raise RuntimeError("Refuse to override an existing GPU allocation")
+    order, hashes = ORDER, SOURCES
+    if remaining_batch:
+        import remaining
+        order, hashes = remaining_order(), remaining.SOURCES
+        for case in ("P1-17", "K1-17"):
+            remaining.p.full_spec(case)
     root.mkdir(parents=True,exist_ok=False)
-    pending, finished, failed = list(ORDER), [], {}
+    pending, finished, failed = list(order), [], {}
     active = {}
     previous = set()
-    record(root/"run.json", order=ORDER, poll=POLL, concurrency=LIMIT, sources=SOURCES,
+    record(root/"run.json", order=order, poll=POLL, concurrency=LIMIT, sources=hashes,
            scripts={p.name:digest(p) for p in HERE.glob("*.py")}, python=sys.executable,
            pid=os.getpid(), revision=(HERE.parent/"REVISION").read_text().strip())
     state = root/"queue.json"
@@ -143,9 +181,10 @@ def dispatch(root):
 
 if __name__ == "__main__":
     p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--remaining", action="store_true", help="only the 39 runs after the first six")
     p.add_argument("--launch", type=Path, help="new output directory; omission is read-only")
     opts=p.parse_args()
     if opts.launch is None:
-        print("idle snapshot only",idle(),ORDER,SAVES)
+        print("idle snapshot only",idle(),remaining_order() if opts.remaining else ORDER,SAVES)
     else:
-        sys.exit(dispatch(opts.launch.resolve()))
+        sys.exit(dispatch(opts.launch.resolve(), remaining_batch=opts.remaining))
