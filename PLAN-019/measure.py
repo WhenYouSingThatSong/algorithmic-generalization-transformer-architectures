@@ -5,12 +5,21 @@ from pathlib import Path
 import numpy as np
 import torch
 
+import diagnostics
 import first_six as base
 import frozen
 import protocol as p
 from remaining import restore
 
 LENGTHS = (4,6,8,10,12,16,20,24,28,32,40,48,64,80,96,128,160,192,256,384,512)
+RECHECK_STREAM = 8191
+RECHECK_COUNT = 1024
+
+
+def recheck_lengths(cap):
+    if cap not in (12, 24):
+        raise ValueError(cap)
+    return (*range(2,21,2), *range(24,4*cap+1,4))
 
 
 @torch.no_grad()
@@ -53,7 +62,7 @@ def clean_lengths(model, spec, device, out, lengths, count, stream, chunk):
 
 
 def evaluate(case, checkpoint, out, device, *, split, lengths=None, count=None, chunk=32):
-    if split not in ("validation", "length-test") or chunk < 1:
+    if split not in ("validation", "length-test", "length-recheck") or chunk < 1:
         raise ValueError(split)
     spec = base.recipe(case) if case in base.CASES else p.full_spec(case)
     model, step = restore(checkpoint,case,device)
@@ -66,9 +75,13 @@ def evaluate(case, checkpoint, out, device, *, split, lengths=None, count=None, 
     else:
         if step != base.STEPS:
             raise ValueError("Length tests require the final checkpoint")
-        if not count or count<1 or not lengths or len(set(lengths))!=len(lengths) or not set(lengths)<=set(LENGTHS):
+        repeat = split == "length-recheck"
+        allowed = recheck_lengths(spec["cap"]) if repeat else LENGTHS
+        if not count or count<1 or not lengths or len(set(lengths))!=len(lengths) or not set(lengths)<=set(allowed):
             raise ValueError("Specify distinct test lengths and a positive count")
-        ns,stream = list(lengths), 8190
+        if repeat and count != RECHECK_COUNT:
+            raise ValueError("Recheck uses 1024 questions per length")
+        ns,stream = list(lengths), RECHECK_STREAM if repeat else 8190
     paired = split=="validation" and task==p.FSC
     options = dict(clean_n=ns, clean_size=count)
     if paired:
@@ -78,7 +91,7 @@ def evaluate(case, checkpoint, out, device, *, split, lengths=None, count=None, 
     base.write_json(out/"manifest.json",dict(spec=spec, step=step, options=options, split=split,
                     stream=stream, chunk=None if paired else chunk, checkpoint=base.digest(checkpoint),
                     frozen=base.digest(frozen.__file__), measure=base.digest(__file__),
-                    diagnostics=base.digest(Path(__file__).with_name("diagnostics.py"))))
+                    diagnostics=base.digest(diagnostics.__file__)))
     if paired:
         frozen.evaluate(model,device,spec,out,**options)
     else:
@@ -88,12 +101,12 @@ def evaluate(case, checkpoint, out, device, *, split, lengths=None, count=None, 
 
 if __name__=="__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("split", choices=["validation","length-test"])
+    parser.add_argument("split", choices=["validation","length-test","length-recheck"])
     parser.add_argument("--case", choices=p.ALL, required=True)
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--device", default="cuda")
-    parser.add_argument("--lengths", nargs="+", type=int, choices=LENGTHS)
+    parser.add_argument("--lengths", nargs="+", type=int, choices=sorted(set(LENGTHS+recheck_lengths(24))))
     parser.add_argument("--count", type=int)
     parser.add_argument("--chunk", type=int, default=32)
     args = parser.parse_args()

@@ -156,6 +156,28 @@ class Matrix(unittest.TestCase):
         self.assertIsNone(z)
         self.assertTrue(torch.equal(x,model(q.tokens,q.lengths,t)))
 
+    def test_length_recheck_protocol(self):
+        from unittest.mock import patch
+        ns = measure.recheck_lengths(12)
+        self.assertEqual(ns,(2,4,6,8,10,12,14,16,18,20,24,28,32,36,40,44,48))
+        self.assertEqual(measure.recheck_lengths(24),ns+tuple(range(52,97,4)))
+        self.assertNotIn(14,measure.LENGTHS)
+        with tempfile.TemporaryDirectory() as d, patch.object(measure,"restore",return_value=(tiny(),100000)):
+            dest=Path(d)/"test"
+            for split,n,count in (("length-test",14,1024),("length-recheck",14,256),
+                                  ("length-recheck",64,1024)):
+                with self.assertRaises(ValueError):
+                    measure.evaluate("F1-17",None,dest,CPU,split=split,lengths=[n],count=count)
+            cp=Path(d)/"fake.pt"
+            cp.write_bytes(b"test fixture")
+            measure.evaluate("F1-17",cp,dest,CPU,split="length-recheck",lengths=[14],count=1024,chunk=64)
+            meta=review.verified(dest)
+            self.assertEqual((meta["stream"],meta["step"]),(8191,100000))
+            q=base.WORLD.sample(torch.full((1024,),14),base.generator(81910014))
+            with np.load(dest/"clean-14.npz") as z:
+                np.testing.assert_array_equal(z["tokens"],q.tokens.numpy())
+                self.assertEqual(z["pred"].shape,(42,1024))
+
     def test_old_checkpoint_length_eval(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d)
